@@ -1037,7 +1037,7 @@ let activityLog={},activityLogUnsub=null;
 let messageViewers={},messageViewersUnsub=null;
 let allPollVotes={},pollVotesUnsubs=[];
 let adminNewsViewers={},adminNewsViewersUnsubs=[];
-const LAB_KEYS=[['lab','المختبر الافتراضي'],['free','طلع الكيميائي اللي جواك'],['steps','ترتيب الخطوات'],['toolpick','اختر الأداة الصحيحة'],['eqmatch','طابق المعادلة'],['tfquick','صح أم خطأ السريع'],['fillblank','أكمل الجملة العلمية'],['conceptmap','خريطة المفاهيم'],['gauge','ميزان الحرارة/الضغط'],['classify','تصنيف العناصر'],['foodchain','سلسلة غذائية'],['minilab','تجربة افتراضية مصغرة']];
+const LAB_KEYS=[['lab','المختبر الافتراضي'],['free','طلع الكيميائي اللي جواك'],['steps','ترتيب الخطوات'],['toolpick','اختر الأداة الصحيحة'],['eqmatch','طابق المعادلة'],['tfquick','صح أم خطأ السريع'],['fillblank','أكمل الجملة العلمية'],['conceptmap','خريطة المفاهيم'],['gauge','ميزان الحرارة/الضغط'],['classify','تصنيف العناصر'],['foodchain','سلسلة غذائية'],['minilab','تجربة افتراضية مصغرة'],['memory','لعبة الذاكرة العلمية'],['speedmatch','مطابقة سريعة'],['truefalseplus','صح وخطأ المتقدم'],['wordbuild','بناء المصطلح']];
 const isLabOn=k=>labEnabled?.[k]!==false;
 const LAB_EXPERIMENTS={chemistry:[{elements:['mg'],tool:'flame',formula:'2Mg + O₂ → 2MgO',result:'ضوء أبيض ساطع + مسحوق أبيض (أكسيد المغنيسيوم)',desc:'احتراق شريط المغنيسيوم في الهواء',scenario:'جرب احتراق المغنيسيوم في الهواء'},{elements:['na'],tool:'flame',formula:'4Na + O₂ → 2Na₂O',result:'لهب أصفر + مسحوق أبيض (أكسيد الصوديوم)',desc:'احتراق الصوديوم في الهواء',scenario:'جرب احتراق الصوديوم'},{elements:['s'],tool:'flame',formula:'S + O₂ → SO₂',result:'لهب أزرق + غاز ثاني أكسيد الكبريت',desc:'احتراق الكبريت في الهواء',scenario:'جرب احتراق الكبريت'},{elements:['c'],tool:'flame',formula:'C + O₂ → CO₂',result:'لهب أحمر + غاز ثاني أكسيد الكربون',desc:'احتراق الكربون في الهواء',scenario:'جرب احتراق الكربون'},{elements:['cu'],tool:'flame',formula:'2Cu + O₂ → 2CuO',result:'طبقة سوداء على سطح النحاس (أكسيد النحاس)',desc:'احتراق النحاس في الهواء',scenario:'جرب احتراق النحاس'},{elements:['ca'],tool:'flame',formula:'2Ca + O₂ → 2CaO',result:'لهب أحمر برتقالي + مسحوق أبيض (أكسيد الكالسيوم)',desc:'احتراق الكالسيوم في الهواء',scenario:'جرب احتراق الكالسيوم'},{elements:['fe'],tool:'water',formula:'4Fe + 3O₂ + H₂O → 2Fe₂O₃·H₂O',result:'طبقة بنية (صدأ الحديد)',desc:'صدأ الحديد في وجود الهواء والماء',scenario:'اترك الحديد في الماء والهواء'},{elements:['zn','hcl'],tool:'mix',formula:'Zn + 2HCl → ZnCl₂ + H₂',result:'فقاعات غاز الهيدروجين + كلوريد الزنك',desc:'تفاعل الزنك مع حمض الهيدروكلوريك',scenario:'أضف الزنك إلى حمض HCl'},{elements:['h','o'],tool:'spark',formula:'2H₂ + O₂ → 2H₂O',result:'انفجار خفيف + ماء',desc:'احتراق الهيدروجين في الأكسجين',scenario:'أضف شرارة لخليط الهيدروجين والأكسجين'},{elements:['n','h'],tool:'heat',formula:'N₂ + 3H₂ → 2NH₃',result:'غاز الأمونيا (رائحة نفاذة)',desc:'تحضير الأمونيا بضغط وحرارة',scenario:'اضغط الهيدروجين والنيتروجين'}],physics:[{elements:['battery','lamp','wire'],tool:'connect',formula:'دائرة كهربائية بسيطة',result:'يضيء المصباح!',desc:'توصيل البطارية بالمصباح بالسلك',scenario:'صلح الدائرة الكهربائية'},{elements:['battery','lamp','wire','wire'],tool:'connect',formula:'توصيل على التوازي',result:'المصباحان يضيئان بنفس السطوع',desc:'توصيل مصباحين على التوازي',scenario:'صلح دائرة على التوازي'},{elements:['magnet','wire','battery'],tool:'connect',formula:'مغناطيس كهربائي',result:'مجال مغناطيسي حول السلك',desc:'صناعة مغناطيس كهربائي',scenario:'اصنع مغناطيساً كهربائياً'},{elements:['mirror','light'],tool:'reflect',formula:'انعكاس الضوء',result:'الضوء يرتد بنفس الزاوية',desc:'قانون الانعكاس',scenario:'جرب انعكاس الضوء على المرآة'},{elements:['battery','lamp'],tool:'connect',formula:'تحويل الطاقة',result:'طاقة كيميائية → كهربائية → ضوئية',desc:'تحولات الطاقة في الدائرة',scenario:'تتبع تحولات الطاقة'}],biology:[{elements:['pea_purple','pea_white'],tool:'cross',formula:'A × a → Aa',result:'نباتات بنفسجية (صفة سائدة)',desc:'قانون مندل الأول',scenario:'ازرع بذور مندل'},{elements:['adrenaline'],tool:'inject',formula:'هرمون الأدرينالين',result:'زيادة سرعة ضربات القلب + اتساع حدقة العين',desc:'تأثير هرمون الأدرينالين',scenario:'جرب تأثير الأدرينالين'},{elements:['neuron','stimulus'],tool:'trigger',formula:'الجهاز العصبي',result:'استجابة سريعة للفعل المنعكس',desc:'رد الفعل المنعكس',scenario:'اثبت أن رد الفعل لا إرادي'},{elements:['flower','bee'],tool:'pollinate',formula:'التلقيح',result:'تكوين بذور جديدة',desc:'التلقيح في النبات',scenario:'ساعد النحلة في التلقيح'},{elements:['dna','rna'],tool:'transcribe',formula:'DNA → RNA → بروتين',result:'تصنيع بروتين جديد',desc:'عملية الترجمة الوراثية',scenario:'جرب نسخ DNA'}]};
 const LAB_ELEMENT_LABELS={h:'H₂',o:'O₂',na:'Na',cl:'Cl₂',c:'C',fe:'Fe',mg:'Mg',zn:'Zn',cu:'Cu',s:'S',n:'N₂',ca:'Ca',hcl:'HCl',battery:'بطارية',lamp:'مصباح',wire:'سلك',magnet:'مغناطيس',mirror:'مرآة',light:'ضوء',pea_purple:'بذرة بنفسجية',pea_white:'بذرة بيضاء',adrenaline:'أدرينالين',neuron:'عصبون',stimulus:'مؤثر',flower:'زهرة',bee:'نحلة',dna:'DNA',rna:'RNA'};
@@ -1057,7 +1057,11 @@ const GAME_CARDS=[
 {k:'gauge',i:'🌡️',n:'ميزان الحرارة/الضغط',d:'حدد القيمة الصحيحة حسب الوصف'},
 {k:'classify',i:'🧪',n:'تصنيف العناصر',d:'صنّف العناصر لمجموعاتها'},
 {k:'foodchain',i:'🌿',n:'سلسلة غذائية',d:'رتّب الكائنات في السلسلة'},
-{k:'minilab',i:'🔬',n:'تجربة افتراضية مصغرة',d:'اختر المادة والأداة والنتيجة'}
+{k:'minilab',i:'🔬',n:'تجربة افتراضية مصغرة',d:'اختر المادة والأداة والنتيجة'},
+{k:'memory',i:'🧠',n:'لعبة الذاكرة العلمية',d:'احفظ الرموز ثم طابقها'},
+{k:'speedmatch',i:'⏱️',n:'مطابقة سريعة',d:'طابق المفهوم بتعريفه بسرعة'},
+{k:'truefalseplus',i:'✅',n:'صح وخطأ المتقدم',d:'أسئلة أدق مع شرح سريع'},
+{k:'wordbuild',i:'🔤',n:'بناء المصطلح',d:'ركّب الحروف لتكوين المصطلح العلمي'}
 ];
 
 const STEPS_DATA=[
@@ -1162,6 +1166,49 @@ const MINILAB_DATA=[
 {q:'سخّن كبريت في الهواء',opts:['لهب أزرق وغاز SO₂','ينصهر فقط','لا يتغير','ينفجر'],c:0},
 {q:'صل مصباحاً ببطارية بسلكين',opts:['يضيء المصباح','لا يضيء','ينفجر','يسخن السلك فقط'],c:0}
 ];
+
+/* ===== New Games Data v7.5.3 ===== */
+const MEMORY_PAIRS=[
+  {a:'H₂O',b:'ماء'},{a:'CO₂',b:'ثاني أكسيد الكربون'},{a:'NaCl',b:'ملح الطعام'},
+  {a:'O₂',b:'أكسجين'},{a:'Fe',b:'حديد'},{a:'Au',b:'ذهب'},
+  {a:'NH₃',b:'أمونيا'},{a:'CH₄',b:'ميثان'},{a:'HCl',b:'حمض الهيدروكلوريك'},
+  {a:'Mg',b:'مغنيسيوم'},{a:'Ca',b:'كالسيوم'},{a:'N₂',b:'نيتروجين'}
+];
+const SPEED_MATCH=[
+  {q:'H₂O',opts:['ماء','أكسجين','هيدروجين','ملح'],c:0},
+  {q:'عملية البناء الضوئي',opts:['إنتاج الغذاء في النبات','التنفس','الهضم','الإخراج'],c:0},
+  {q:'الرمز Fe',opts:['حديد','فلور','فوسفور','فرانسيوم'],c:0},
+  {q:'غاز التنفس',opts:['أكسجين','نيتروجين','ثاني أكسيد الكربون','هيليوم'],c:0},
+  {q:'أصغر وحدة في المادة',opts:['الذرة','الجزيء','الأيون','البروتون'],c:0},
+  {q:'وحدة قياس القوة',opts:['نيوتن','جول','واط','أمبير'],c:0},
+  {q:'رمز الصوديوم',opts:['Na','So','Sd','S'],c:0},
+  {q:'الحمض في المعدة',opts:['HCl','H₂SO₄','HNO₃','CH₃COOH'],c:0},
+  {q:'مصدر الطاقة الرئيسي للخلية',opts:['ATP','DNA','RNA','ADP'],c:0},
+  {q:'الفلز السائل في درجة الحرارة العادية',opts:['زئبق','حديد','نحاس','ذهب'],c:0}
+];
+const TF_PLUS=[
+  {q:'الذهب يتفاعل مع الأكسجين في الهواء',a:false,tip:'الذهب فلز نبيل لا يتفاعل بسهولة'},
+  {q:'الماء يتكون من هيدروجين وأكسجين',a:true,tip:'H₂O = ذرتا هيدروجين + ذرة أكسجين'},
+  {q:'النيتروجين غاز نبيل',a:false,tip:'النيتروجين ليس من الغازات النبيلة (He,Ne,Ar...)'},
+  {q:'الصوديوم فلز قلوي نشط',a:true,tip:'يتفاعل بشدة مع الماء'},
+  {q:'البناء الضوئي يحدث في الميتوكوندريا',a:false,tip:'يحدث في البلاستيدات الخضراء'},
+  {q:'البروتون يحمل شحنة موجبة',a:true,tip:'والإلكترون سالبة والنيوترون متعادل'},
+  {q:'الحرارة تنتقل بالتوصيل في الفراغ',a:false,tip:'في الفراغ تنتقل بالإشعاع فقط'},
+  {q:'الأكسجين ضروري للاحتراق',a:true,tip:'بدون أكسجين لا يحدث احتراق عادي'},
+  {q:'الخلية النباتية لا تحتوي على نواة',a:false,tip:'تحتوي على نواة وبلاستيدات وجدار خلوي'},
+  {q:'الرمز الكيميائي للماء هو H₂O',a:true,tip:'صيغة صحيحة ومعروفة'}
+];
+const WORD_BUILD=[
+  {word:'ماء',letters:['م','ا','ء','ب','ر'],hint:'H₂O'},
+  {word:'أكسجين',letters:['أ','ك','س','ج','ي','ن','ه'],hint:'O₂ — غاز التنفس'},
+  {word:'حديد',letters:['ح','د','ي','د','ن','ا'],hint:'Fe'},
+  {word:'ذرة',letters:['ذ','ر','ة','م','و'],hint:'أصغر وحدة'},
+  {word:'حمض',letters:['ح','م','ض','ق','ل'],hint:'مثل HCl'},
+  {word:'فلز',letters:['ف','ل','ز','ع','ن'],hint:'مثل الحديد والنحاس'},
+  {word:'طاقة',letters:['ط','ا','ق','ة','س','ر'],hint:'القدرة على إنجاز شغل'},
+  {word:'نبات',letters:['ن','ب','ا','ت','ر','و'],hint:'يقوم بالبناء الضوئي'}
+];
+
 
 
 const REACTIONS_RUSH=[{q:'2H₂ + O₂',opts:['2H₂O','H₂O₂','HO','OH'],c:0},{q:'C + O₂',opts:['CO','CO₂','C₂O','O₂C'],c:1},{q:'Na + Cl₂',opts:['NaCl₂','Na₂Cl','2NaCl','NaCl'],c:2},{q:'4Fe + 3O₂',opts:['Fe₂O₃','2Fe₂O₃','FeO','Fe₃O₄'],c:1},{q:'2Mg + O₂',opts:['MgO','2MgO','MgO₂','Mg₂O'],c:1},{q:'S + O₂',opts:['SO₂','SO₃','S₂O','SO'],c:0},{q:'2Ca + O₂',opts:['CaO','CaO₂','2CaO','Ca₂O'],c:2},{q:'N₂ + 3H₂',opts:['NH₃','2NH₃','N₂H₄','HNO₃'],c:1},{q:'Zn + 2HCl',opts:['ZnCl₂ + H₂','ZnCl + H','ZnH₂ + Cl₂','ZnCl₃ + H₂'],c:0},{q:'CaCO₃ + 2HCl',opts:['CaCl₂ + H₂O + CO₂','CaCl + HCO₃','CaO + HCl','CaH₂ + CO₃'],c:0}];
@@ -1609,7 +1656,7 @@ async function exportCodesPDF(vid){if(!A)return;const v=videos[vid];if(!v)return
 async function vAdminStudents(){if(!A)return'<div class="mut">غير مصرح.</div>';if(studentsCache&&Date.now()-studentsCacheAt<30000&&!studentsLiveUnsub){studentsState.users=studentsCache}if(!studentsLiveUnsub){studentsState={users:studentsCache||{},bans:{},bansByPhone:{},usersLoaded:false,bansLoaded:false,phonesLoaded:false,error:null};const paint=()=>{studentsCache=studentsState.users||{};studentsCacheAt=Date.now();adminUsersList=studentsCache;const box=document.getElementById('studentsLiveBox');if(box&&S.v==='admin'&&S.tab==='students'){if(studentsState.usersLoaded){box.innerHTML=buildStudentsHTML(studentsState.users,studentsState.bans,studentsState.bansByPhone)}else if(studentsState.error){box.innerHTML=studentsCache&&Object.keys(studentsCache).length?buildStudentsHTML(studentsCache,studentsState.bans,studentsState.bansByPhone)+`<div class="err-box">تعذر التحديث: ${esc(studentsState.error)}</div>`:studentsLoadError(studentsState.error)}}};const subscribe=(path,key,loadedKey)=>{const unsub=onValue(R(path),snap=>{studentsState[key]=snap.val()||{};studentsState[loadedKey]=true;if(key==='users'){studentsCache=studentsState.users;adminUsersList=studentsCache}studentsState.error=null;paint()},err=>{studentsState.error=err?.message||err?.code||'تعذر '+path;paint()});studentsLiveUnsubs.push(unsub)};subscribe('users','users','usersLoaded');subscribe('bans','bans','bansLoaded');subscribe('bansByPhone','bansByPhone','phonesLoaded');studentsLiveUnsub=()=>{studentsLiveUnsubs.forEach(fn=>{try{fn()}catch(e){}});studentsLiveUnsubs=[];studentsLiveUnsub=null}}if(!studentsState.usersLoaded){const first=await GTry('users');if(!first.ok){studentsState.error=first.error;return studentsLoadError(first.error)}studentsState.users=first.val||{};studentsState.usersLoaded=true;studentsCache=studentsState.users;adminUsersList=studentsCache;studentsCacheAt=Date.now()}return`<div id="studentsLiveBox">${buildStudentsHTML(studentsState.users,studentsState.bans,studentsState.bansByPhone)}</div>`}
 function studentsLoadError(error){return`<div class="err-box"><b>تعذر تحميل الطلاب.</b><br>${esc(error||'خطأ')}<br><button class="s" style="margin-top:10px" onclick="reloadStudents()">إعادة المحاولة</button></div>`}
 function reloadStudents(){if(typeof studentsLiveUnsub==='function'){try{studentsLiveUnsub()}catch(e){}studentsLiveUnsub=null}studentsLiveUnsubs.forEach(fn=>{try{fn()}catch(e){}});studentsLiveUnsubs=[];studentsState={users:{},bans:{},bansByPhone:{},usersLoaded:false,bansLoaded:false,phonesLoaded:false,error:null};studentsCache=null;studentsCacheAt=0;render(true)}
-function buildStudentsHTML(users,bans,bansByPhone){bans=bans||{};bansByPhone=bansByPhone||{};const arr=Object.entries(users||{}).filter(([id,u])=>!!u&&typeof u==='object').map(([id,u])=>({id,...u})).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar'));if(!arr.length)return`<div class="students-toolbar"><span class="count-pill">0 طالب</span><button class="s" onclick="reloadStudents()">تحديث</button></div><div class="mut">لا يوجد طلاب.</div>`;let html=`<div class="students-toolbar"><span class="count-pill">${arr.length} طالب</span><input id="searchStudent" placeholder="بحث..." oninput="filterStudents(this.value)" style="margin-bottom:0;flex:1;min-width:200px"><button class="s" onclick="reloadStudents()">تحديث</button></div><div class="tw"><table id="studentsTable"><thead><tr><th>الاسم</th><th>الهاتف</th><th>الصف</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>`;let lastLetter='';for(const u of arr){const letter=(String(u.name||'؟').trim()[0]||'؟').toUpperCase();if(letter!==lastLetter){lastLetter=letter;html+=`<tr class="student-row alpha-header-row" data-search=""><td colspan="5"><span class="alpha-group">${esc(letter)}</span></td></tr>`;}const isSup=u.isSupervisor===true;const isAdmin=isAdminPhone(u.phone||'');const isBanned=!!(bans[u.id]||(u.phone&&bansByPhone[normPhone(u.phone)]));const codesStr=Object.values(u.videos||{}).join(' ');const menuBtn=(cls,onclick,label)=>`<button class="${cls}" style="display:block;width:100%;text-align:right;padding:8px 10px;font-size:12px;margin-bottom:4px" onclick="${onclick}">${label}</button>`;const menu=!isAdmin?menuBtn('s',`setGrade('${esc(u.id)}')`,'تحديد الصف')+menuBtn('s',`toggleSupervisor('${esc(u.id)}',${isSup})`,isSup?'إلغاء الإشراف':'تعيين مشرف')+(isBanned?menuBtn('g',`unbanStudent('${esc(u.id)}')`,'فك الحظر'):menuBtn('d',`banStudent('${esc(u.id)}')`,'حظر'))+menuBtn('d',`delUser('${esc(u.id)}')`,'حذف'):`<div style="padding:8px;font-size:12px;color:var(--mu)">حساب محمي</div>`;const searchStr=normDigits([u.name,u.phone,u.email,codesStr,u.grade].filter(Boolean).join(' ')).toLowerCase();html+=`<tr class="student-row" data-search="${esc(searchStr)}"><td><b onclick="go('studentProfile','${esc(u.id)}')" style="cursor:pointer;color:var(--brand-600)">${esc(u.name||'-')}</b></td><td dir="ltr">${esc(u.phone||'-')}</td><td>${u.grade?`<span class="b">${esc(u.grade)}</span>`:'<span class="b y">غير محدد</span>'}</td><td>${isAdmin?'<span class="b r">أدمن</span>':isSup?'<span class="b y">مشرف</span>':isBanned?'<span class="b r">محظور</span>':'<span class="b">طالب</span>'}</td><td><div style="position:relative;display:inline-block"><button class="s" style="padding:6px 12px;font-size:12px" onclick="toggleStudentMenu('${esc(u.id)}',event)">⋯</button><div id="menu_${esc(u.id)}" style="display:none;position:absolute;top:100%;right:0;z-index:30;background:var(--surface);border:1px solid var(--bd);border-radius:10px;box-shadow:var(--sh-lg);min-width:190px;padding:6px">${menu}</div></div></td></tr>`}return html+`</tbody></table></div>`}
+function buildStudentsHTML(users,bans,bansByPhone){bans=bans||{};bansByPhone=bansByPhone||{};const arr=Object.entries(users||{}).filter(([id,u])=>!!u&&typeof u==='object').map(([id,u])=>({id,...u})).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));if(!arr.length)return`<div class="students-toolbar"><span class="count-pill">0 طالب</span><button class="s" onclick="reloadStudents()">تحديث</button></div><div class="mut">لا يوجد طلاب.</div>`;let html=`<div class="students-toolbar"><span class="count-pill">${arr.length} طالب</span><input id="searchStudent" placeholder="بحث..." oninput="filterStudents(this.value)" style="margin-bottom:0;flex:1;min-width:200px"><button class="s" onclick="reloadStudents()">تحديث</button></div><div class="tw"><table id="studentsTable"><thead><tr><th>الاسم</th><th>الهاتف</th><th>الصف</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>`;for(const u of arr){const isSup=u.isSupervisor===true;const isAdmin=isAdminPhone(u.phone||'');const isBanned=!!(bans[u.id]||(u.phone&&bansByPhone[normPhone(u.phone)]));const codesStr=Object.values(u.videos||{}).join(' ');const menuBtn=(cls,onclick,label)=>`<button class="${cls}" style="display:block;width:100%;text-align:right;padding:8px 10px;font-size:12px;margin-bottom:4px" onclick="${onclick}">${label}</button>`;const menu=!isAdmin?menuBtn('s',`setGrade('${esc(u.id)}')`,'تحديد الصف')+menuBtn('s',`toggleSupervisor('${esc(u.id)}',${isSup})`,isSup?'إلغاء الإشراف':'تعيين مشرف')+(isBanned?menuBtn('g',`unbanStudent('${esc(u.id)}')`,'فك الحظر'):menuBtn('d',`banStudent('${esc(u.id)}')`,'حظر'))+menuBtn('d',`delUser('${esc(u.id)}')`,'حذف'):`<div style="padding:8px;font-size:12px;color:var(--mu)">حساب محمي</div>`;const searchStr=normDigits([u.name,u.phone,u.email,codesStr,u.grade].filter(Boolean).join(' ')).toLowerCase();html+=`<tr class="student-row" data-search="${esc(searchStr)}"><td><b onclick="go('studentProfile','${esc(u.id)}')" style="cursor:pointer;color:var(--brand-600)">${esc(u.name||'-')}</b></td><td dir="ltr">${esc(u.phone||'-')}</td><td>${u.grade?`<span class="b">${esc(u.grade)}</span>`:'<span class="b y">غير محدد</span>'}</td><td>${isAdmin?'<span class="b r">أدمن</span>':isSup?'<span class="b y">مشرف</span>':isBanned?'<span class="b r">محظور</span>':'<span class="b">طالب</span>'}</td><td><div style="position:relative;display:inline-block"><button class="s" style="padding:6px 12px;font-size:12px" onclick="toggleStudentMenu('${esc(u.id)}',event)">⋯</button><div id="menu_${esc(u.id)}" style="display:none;position:absolute;top:100%;right:0;z-index:30;background:var(--surface);border:1px solid var(--bd);border-radius:10px;box-shadow:var(--sh-lg);min-width:190px;padding:6px">${menu}</div></div></td></tr>`}return html+`</tbody></table></div>`}
 function toggleStudentMenu(uid,ev){if(ev)ev.stopPropagation();const m=document.getElementById('menu_'+uid);if(!m)return;const open=m.style.display==='block';document.querySelectorAll('[id^="menu_"]').forEach(x=>{x.style.display='none'});m.style.display=open?'none':'block';if(!open){const close=e=>{if(!m.contains(e.target)){m.style.display='none';document.removeEventListener('click',close,true)}};setTimeout(()=>document.addEventListener('click',close,true),0)}}
 function filterStudents(q){const query=String(q||'').toLowerCase().trim();let visible=0;document.querySelectorAll('.student-row').forEach(row=>{const match=(row.getAttribute('data-search')||'').includes(query);row.style.display=match?'':'none';if(match)visible++});let empty=document.getElementById('studentsEmpty');if(!visible){if(!empty){empty=document.createElement('div');empty.id='studentsEmpty';empty.className='mut';empty.style.padding='20px';empty.textContent='لا نتائج.';const table=document.getElementById('studentsTable');if(table&&table.parentElement)table.parentElement.appendChild(empty)}}else if(empty){empty.remove()}}
 async function setGrade(uid){if(!A)return;const grade=prompt('الصف:');if(!grade)return;if(!ALL_GRADES.includes(grade))return toast('صف غير صحيح');try{await update(R('users/'+uid),{grade});toast('تم');render(true)}catch(e){}}
@@ -1968,6 +2015,15 @@ function openGame(key){
   else if(key==='classify'){ngState.data=userShuffle(CLASSIFY_DATA,8)[0];ngState.groups={};ngState.data.groups.forEach(g=>ngState.groups[g]=[]);ngState.pool=shuffle([...ngState.data.items]);}
   else if(key==='foodchain'){const d=userShuffle(FOOD_DATA,9)[0];ngState.data=d;ngState.pool=shuffle(d.chain.map((s,i)=>({s,i})));ngState.order=[];}
   else if(key==='minilab'){ngState.qs=shuffleQs(MINILAB_DATA,6);}
+  else if(key==='memory'){
+    const pairs=userShuffle(MEMORY_PAIRS,Date.now()%99).slice(0,6);
+    const cards=[];
+    pairs.forEach((p,i)=>{cards.push({id:i,side:'a',text:p.a,pair:i,flipped:false,matched:false});cards.push({id:i+100,side:'b',text:p.b,pair:i,flipped:false,matched:false});});
+    ngState.cards=shuffle(cards);ngState.first=null;ngState.lock=false;ngState.moves=0;
+  }
+  else if(key==='speedmatch'){ngState.qs=userShuffle(SPEED_MATCH,Date.now()%77).slice(0,8);ngState.timeLeft=8;ngTickSpeed();}
+  else if(key==='truefalseplus'){ngState.qs=userShuffle(TF_PLUS,Date.now()%55).slice(0,10);ngState.picked=null;}
+  else if(key==='wordbuild'){ngState.qs=userShuffle(WORD_BUILD,Date.now()%33).slice(0,5);ngState.built=[];ngState.used=[];}
   go('games','',key);
   logActivity('game_play','لعب: '+key);
 }
@@ -1982,6 +2038,59 @@ function ngTick(){
     if(S.v==='games'&&S.tab==='tfquick')render(true);
   },1000);
 }
+function ngTickSpeed(){
+  const st=ngState;if(!st||st.done||st.key!=='speedmatch')return;
+  if(st.timer)clearInterval(st.timer);
+  st.timeLeft=8;
+  st.timer=setInterval(()=>{
+    if(!ngState||ngState!==st||st.done){clearInterval(st.timer);return;}
+    st.timeLeft--;
+    if(st.timeLeft<=0){ngAnswer(null);return;}
+    if(S.v==='games'&&S.tab==='speedmatch')render(true);
+  },1000);
+}
+function memoryFlip(idx){
+  const st=ngState;if(!st||st.done||st.lock||st.key!=='memory')return;
+  const card=st.cards[idx];if(!card||card.flipped||card.matched)return;
+  card.flipped=true;
+  if(st.first===null){st.first=idx;render(true);return;}
+  st.lock=true;st.moves++;
+  const first=st.cards[st.first];
+  if(first.pair===card.pair){
+    first.matched=true;card.matched=true;st.score+=15;st.first=null;st.lock=false;
+    if(st.cards.every(c=>c.matched)){st.done=true;saveArcade('memory',st.score);}
+    render(true);
+  }else{
+    render(true);
+    setTimeout(()=>{first.flipped=false;card.flipped=false;st.first=null;st.lock=false;if(ngState===st)render(true);},700);
+  }
+}
+function wordPick(letter,idx){
+  const st=ngState;if(!st||st.done||st.key!=='wordbuild')return;
+  if(st.used.includes(idx))return;
+  st.used.push(idx);st.built.push(letter);render(true);
+}
+function wordUndo(){
+  const st=ngState;if(!st||st.done||!st.built.length)return;
+  st.built.pop();st.used.pop();render(true);
+}
+function wordCheck(){
+  const st=ngState;if(!st||st.done||st.key!=='wordbuild')return;
+  const q=st.qs[st.i];
+  const ans=st.built.join('');
+  if(ans===q.word){st.score+=20;}
+  st.i++;st.built=[];st.used=[];
+  if(st.i>=st.qs.length){st.done=true;saveArcade('wordbuild',st.score);}
+  render(true);
+}
+function tfPlusAnswer(val){
+  const st=ngState;if(!st||st.done||st.picked!==null)return;
+  st.picked=val;
+  const q=st.qs[st.i];
+  if(val===q.a)st.score+=10;
+  render(true);
+  setTimeout(()=>{if(ngState!==st)return;st.i++;st.picked=null;if(st.i>=st.qs.length){st.done=true;saveArcade('truefalseplus',st.score);}render(true);},1100);
+}
 function ngAnswer(val){
   const st=ngState;if(!st||st.done||st.picked!==null&&st.key==='tfquick')return;
   const key=st.key;
@@ -1994,12 +2103,13 @@ function ngAnswer(val){
     setTimeout(()=>{if(ngState!==st)return;st.i++;st.picked=null;if(st.i>=st.qs.length){st.done=true;saveArcade(key,st.score);}else ngTick();render(true);},700);
     return;
   }
-  if(key==='toolpick'||key==='fillblank'||key==='minilab'){
+  if(key==='toolpick'||key==='fillblank'||key==='minilab'||key==='speedmatch'){
+    if(key==='speedmatch'&&st.timer){clearInterval(st.timer);st.timer=null;}
     st.picked=val;
     const q=st.qs[st.i];
     if(val===q.c)st.score+=15;
     render(true);
-    setTimeout(()=>{if(ngState!==st)return;st.i++;st.picked=null;if(st.i>=st.qs.length){st.done=true;saveArcade(key,st.score);}render(true);},800);
+    setTimeout(()=>{if(ngState!==st)return;st.i++;st.picked=null;if(st.i>=st.qs.length){st.done=true;saveArcade(key,st.score);}else if(key==='speedmatch')ngTickSpeed();render(true);},800);
     return;
   }
 }
@@ -2088,6 +2198,31 @@ function vNewGame(){
     const right=d.right.map((f,i)=>`<span class="balance-slot filled" style="margin:0 4px">${st.coefs[d.left.length+i]}</span><b>${esc(f)}</b>`).join(' + ');
     const ctrls=st.coefs.map((c,i)=>`<div style="display:inline-flex;align-items:center;gap:4px;margin:4px"><button class="s" style="padding:4px 10px" onclick="ngEqStep(${i},-1)">−</button><b>${c}</b><button class="s" style="padding:4px 10px" onclick="ngEqStep(${i},1)">+</button></div>`).join('');
     body=`<div class="quiz-arena" style="text-align:center"><h3>${esc(d.name)}</h3><div class="balance-equation" style="color:var(--brand-700);margin:18px 0">${left} → ${right}</div><div>${ctrls}</div><button class="btn-glass" style="margin-top:16px" onclick="ngEqCheck()">تحقق من التوازن</button></div>`;
+  }else if(key==='memory'){
+    const grid=st.cards.map((c,i)=>{
+      const show=c.flipped||c.matched;
+      const bg=c.matched?'background:var(--ok);color:#fff':(c.flipped?'background:var(--brand-600);color:#fff':'background:var(--surface-2)');
+      return`<button onclick="memoryFlip(${i})" style="width:72px;height:72px;border-radius:14px;border:2px solid var(--bd);font-weight:900;font-size:13px;${bg};cursor:pointer">${show?esc(c.text):'❓'}</button>`;
+    }).join('');
+    body=`<div class="quiz-arena" style="text-align:center"><h3>🧠 طابق الرمز مع اسمه</h3><p style="color:var(--mu);font-weight:700;margin-bottom:12px">الحركات: ${st.moves||0}</p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">${grid}</div></div>`;
+  }else if(key==='speedmatch'){
+    const q=st.qs[st.i];
+    const opts=q.opts.map((o,i)=>{const cls=st.picked===null?'':(i===q.c?'correct':i===st.picked?'wrong':'');return`<button class="quiz-opt ${cls}" ${st.picked!==null?'disabled':''} onclick="ngAnswer(${i})">${esc(o)}</button>`;}).join('');
+    body=`<div class="quiz-arena"><div class="b ${st.timeLeft<=3?'r':'g'}" style="display:block;text-align:center;margin-bottom:12px">⏱️ ${st.timeLeft} ث — ${st.i+1}/${st.qs.length}</div><div class="quiz-question" style="direction:rtl">${esc(q.q)}</div><div class="quiz-options">${opts}</div></div>`;
+  }else if(key==='truefalseplus'){
+    const q=st.qs[st.i];
+    const clsT=st.picked===null?'':(q.a===true?'correct':st.picked===true?'wrong':'');
+    const clsF=st.picked===null?'':(q.a===false?'correct':st.picked===false?'wrong':'');
+    const tip=st.picked!==null?`<div class="quiz-feedback ${st.picked===q.a?'ok':'no'}">${esc(q.tip||'')}</div>`:'';
+    body=`<div class="quiz-arena"><div class="b y" style="display:block;text-align:center;margin-bottom:12px">${st.i+1}/${st.qs.length}</div><div class="quiz-question" style="direction:rtl">${esc(q.q)}</div><div class="quiz-options"><button class="quiz-opt ${clsT}" ${st.picked!==null?'disabled':''} onclick="tfPlusAnswer(true)">✅ صح</button><button class="quiz-opt ${clsF}" ${st.picked!==null?'disabled':''} onclick="tfPlusAnswer(false)">❌ خطأ</button></div>${tip}</div>`;
+  }else if(key==='wordbuild'){
+    const q=st.qs[st.i];
+    const built=st.built.length?st.built.join(' '):'<span class="mut-inline">—</span>';
+    const letters=q.letters.map((L,i)=>{
+      const used=st.used.includes(i);
+      return`<button class="lab-el" style="${used?'opacity:.35;':''}background:var(--brand-600);width:52px;height:52px;font-size:18px" ${used?'disabled':''} onclick="wordPick('${esc(L)}',${i})">${esc(L)}</button>`;
+    }).join('');
+    body=`<div class="quiz-arena" style="text-align:center"><div class="b y" style="margin-bottom:10px">${st.i+1}/${st.qs.length}</div><h3>🔤 ${esc(q.hint)}</h3><div style="font-size:28px;font-weight:900;letter-spacing:6px;margin:16px 0;min-height:40px">${built}</div><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:16px">${letters}</div><div class="game-actions"><button class="s" onclick="wordUndo()">تراجع</button><button class="btn-glass" onclick="wordCheck()">تحقق</button></div></div>`;
   }
   return`<div class="game-wrap">${gameTop('gameBack()','الألعاب',`<span class="b g">${st.score} نقطة</span>`)}${body}</div>`;
 }
@@ -2106,7 +2241,7 @@ function vGames(){
   if(t==='lab')return labActiveLab?vLabScreen():vLabHub();
   if(t==='free')return vFreeLab();
   if(t==='hub')return vGamesHub();
-  if(['steps','toolpick','eqmatch','tfquick','fillblank','conceptmap','gauge','classify','foodchain','minilab'].includes(t)){
+  if(['steps','toolpick','eqmatch','tfquick','fillblank','conceptmap','gauge','classify','foodchain','minilab','memory','speedmatch','truefalseplus','wordbuild'].includes(t)){
     if(!ngState||ngState.key!==t)openGame(t);
     return vNewGame();
   }
@@ -2408,7 +2543,7 @@ async function vFeaturesHub(){
     <div class="feature-card" onclick="enableNotifications()"><div class="fc-icon">🔔</div><div class="fc-name">الإشعارات</div><div class="fc-desc">فعّل التنبيهات</div></div>
   </div>`;
 }
-Object.assign(window,{go,out,applyApprovedPassword,deleteActivityLog,clearAllActivityLog,vNewGame,ngEqCheck,ngEqStep,ngGaugeCheck,ngGaugeSet,ngClassify,ngPickPool,ngAnswer,approveUser,rejectUser,vAdminPending,inst,redeem,addT,delT,setB,addV,moreCodes,delV,cp,copyFree,toggleVid,exportPDF,exportCodesPDF,toggleTheme,unban,keepBan,saveEditT,saveEditV,togglePlay,seekRel,toggleMute,toggleFullscreen,replayYT,addLib,delLib,saveEditLib,openNoti,closeNoti,syncGradeOptions,syncEditGradeOptions,openLibraryItem,sendAdminNotification,clearAllNotifications,registerPhone,loginPhone,switchPhoneMode,sendSupportTicket,setSupportStatus,deleteSupportTicket,reopenStudentExam,replySupportTicket,updateProfilePhoto,toggleSupervisor,delUser,addNews,delNews,previewNewsImage,filterStudents,delNoti,clearAllMyNotis,enableNotifications,requestPasswordChange,setStatsFilter,filterTeacherVideos,toggleFav,addQuestion,onQTypeChange,createExam,toggleExamDisabled,delExam,quickEditExam,recordAnswer,submitExam,confirmExitExam,setGrade,saveStudentGrade,banStudent,unbanStudent,outBan,toggleStudentMenu,delCode,resetStudentProgress,openGame,openLabHub,openLab,openFree,gameBack,labBack,labPick,labUndo,labClear,labTool,labRun,labNext,freePick,freeTool,freeRun,freeReset,rushStart,rushAnswer,builderStart,builderAdd,builderUndo,builderReset,breakerStart,breakerPick,scaleStart,scaleStep,scaleCheck,reactStart,reactAnswer,raceStart,raceAnswer,crosswordStart,crosswordInput,crosswordSubmit,wheelStart,wheelSpin,wheelAnswer,guessStart,guessReveal,guessAnswer,sniperStart,sniperShoot,balanceStart,balanceSetCoef,balanceSetCoefActive,balancePromptCoef,balanceCheck,balanceNext,reloadStudents,vGames,toggleLab,removeFromLeaderboard,cycleQuality,cycleNativeQuality,toggleAccessType,savePlatformMessage,deletePlatformMessage,dismissPlatformMessage,startEditNews,cancelEditNews,saveEditedNews,votePoll,editPollForNews,deletePoll,showNewsViewers,startEditNoti,cancelEditNoti,saveEditedNoti,loadAllNotificationsForAdmin,delNotiAdmin,handleGlobalSearch,goToQuestion,selectExamOption,selectExamText,nextExamQuestion,prevExamQuestion,toggleExamFlag,launchConfetti,showExamRules,toggleFocusMode,saveGradeGate,approvePasswordChange,rejectPasswordChange,onNotiTargetChange,filterLabPlayers,reloadLabPlayers,createPromise,completePromise,failPromise,createLiveChallenge,startLiveChallenge,endLiveChallenge,deleteLiveChallenge,answerLiveChallenge,openExamSimulation,vFeaturesHub,vKnowledgeMap,vTimeline,vPromises,vLiveChallengeStudent,vLiveChallengeResults,vAdminLiveChallenge});
+Object.assign(window,{go,out,memoryFlip,wordPick,wordUndo,wordCheck,tfPlusAnswer,ngTickSpeed,applyApprovedPassword,deleteActivityLog,clearAllActivityLog,vNewGame,ngEqCheck,ngEqStep,ngGaugeCheck,ngGaugeSet,ngClassify,ngPickPool,ngAnswer,approveUser,rejectUser,vAdminPending,inst,redeem,addT,delT,setB,addV,moreCodes,delV,cp,copyFree,toggleVid,exportPDF,exportCodesPDF,toggleTheme,unban,keepBan,saveEditT,saveEditV,togglePlay,seekRel,toggleMute,toggleFullscreen,replayYT,addLib,delLib,saveEditLib,openNoti,closeNoti,syncGradeOptions,syncEditGradeOptions,openLibraryItem,sendAdminNotification,clearAllNotifications,registerPhone,loginPhone,switchPhoneMode,sendSupportTicket,setSupportStatus,deleteSupportTicket,reopenStudentExam,replySupportTicket,updateProfilePhoto,toggleSupervisor,delUser,addNews,delNews,previewNewsImage,filterStudents,delNoti,clearAllMyNotis,enableNotifications,requestPasswordChange,setStatsFilter,filterTeacherVideos,toggleFav,addQuestion,onQTypeChange,createExam,toggleExamDisabled,delExam,quickEditExam,recordAnswer,submitExam,confirmExitExam,setGrade,saveStudentGrade,banStudent,unbanStudent,outBan,toggleStudentMenu,delCode,resetStudentProgress,openGame,openLabHub,openLab,openFree,gameBack,labBack,labPick,labUndo,labClear,labTool,labRun,labNext,freePick,freeTool,freeRun,freeReset,rushStart,rushAnswer,builderStart,builderAdd,builderUndo,builderReset,breakerStart,breakerPick,scaleStart,scaleStep,scaleCheck,reactStart,reactAnswer,raceStart,raceAnswer,crosswordStart,crosswordInput,crosswordSubmit,wheelStart,wheelSpin,wheelAnswer,guessStart,guessReveal,guessAnswer,sniperStart,sniperShoot,balanceStart,balanceSetCoef,balanceSetCoefActive,balancePromptCoef,balanceCheck,balanceNext,reloadStudents,vGames,toggleLab,removeFromLeaderboard,cycleQuality,cycleNativeQuality,toggleAccessType,savePlatformMessage,deletePlatformMessage,dismissPlatformMessage,startEditNews,cancelEditNews,saveEditedNews,votePoll,editPollForNews,deletePoll,showNewsViewers,startEditNoti,cancelEditNoti,saveEditedNoti,loadAllNotificationsForAdmin,delNotiAdmin,handleGlobalSearch,goToQuestion,selectExamOption,selectExamText,nextExamQuestion,prevExamQuestion,toggleExamFlag,launchConfetti,showExamRules,toggleFocusMode,saveGradeGate,approvePasswordChange,rejectPasswordChange,onNotiTargetChange,filterLabPlayers,reloadLabPlayers,createPromise,completePromise,failPromise,createLiveChallenge,startLiveChallenge,endLiveChallenge,deleteLiveChallenge,answerLiveChallenge,openExamSimulation,vFeaturesHub,vKnowledgeMap,vTimeline,vPromises,vLiveChallengeStudent,vLiveChallengeResults,vAdminLiveChallenge});
 window.__bootAfterUnban=async function(){try{showingBan=false;if(U){if(!A&&!IS_SUPERVISOR){const phoneKey=normPhone(myPhone||'');const pb=phoneKey?await G('bansByPhone/'+phoneKey):null;const b=await G('bans/'+U.uid);if(pb){renderBanned(pb);return}if(b){renderBanned(b);return}}render(true);renderGradeGate()}else{render(true);renderGradeGate()}hideOverlay()}catch(e){try{render(true);renderGradeGate()}catch(_){}}};
 window.addEventListener('error',e=>{try{console.warn('Global error:',e.message)}catch(_){}});
 window.addEventListener('unhandledrejection',e=>{try{console.warn('Unhandled rejection:',e.reason)}catch(_){}});
