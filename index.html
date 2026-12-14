@@ -1052,7 +1052,29 @@ let sigmaTab='chat';
 let sigmaProvider='gemini';
 let sigmaBusy=false;
 let sigmaAiKeys={gemini:'',grok:''};
+let sigmaGeminiModel='gemini-3.8-flash';
+let sigmaGrokModel='grok-4.3';
 let sigmaGeneratedExam=null;
+const SIGMA_GEMINI_MODELS=[
+  {id:'gemini-3.8-flash',name:'Gemini 3.8 Flash (موصى به)'},
+  {id:'gemini-3.5-flash-lite',name:'Gemini 3.5 Flash Lite'},
+  {id:'gemini-4-hydrogen',name:'Gemini 4 Hydrogen'},
+  {id:'gemini-4-neon',name:'Gemini 4 Neon'},
+  {id:'gemini-4-carbon',name:'Gemini 4 Carbon'},
+  {id:'gemini-2.5-flash',name:'Gemini 2.5 Flash (قديم)'},
+  {id:'gemini-2.0-flash',name:'Gemini 2.0 Flash (قد لا يعمل)'},
+  {id:'custom',name:'مخصص...'}
+];
+const SIGMA_GROK_MODELS=[
+  {id:'grok-4.3',name:'Grok 4.3 (موصى به)'},
+  {id:'grok-4.20',name:'Grok 4.20'},
+  {id:'grok-4.5',name:'Grok 4.5'},
+  {id:'grok-4.6',name:'Grok 4.6'},
+  {id:'grok-4.7',name:'Grok 4.7'},
+  {id:'grok-2-latest',name:'Grok 2 Latest (قديم)'},
+  {id:'custom',name:'مخصص...'}
+];
+
 
 let mineVideos={},myLogs={},exams={},examAttempts={},allExamAttempts={};
 let badge='',myPhoto='',myPhone='',userGrade='',hb=null,hbGuard=0,ip=null;
@@ -2606,45 +2628,76 @@ async function vFeaturesHub(){
 async function loadAiKeys(){
   try{
     const k=await G('settings/aiKeys');
-    if(k&&typeof k==='object')sigmaAiKeys={gemini:k.gemini||'',grok:k.grok||''};
+    if(k&&typeof k==='object'){
+      sigmaAiKeys={gemini:k.gemini||'',grok:k.grok||'',geminiCustom:k.geminiCustom||'',grokCustom:k.grokCustom||''};
+      if(k.geminiModel)sigmaGeminiModel=k.geminiModel;
+      if(k.grokModel)sigmaGrokModel=k.grokModel;
+    }
   }catch(e){}
 }
 function setSigmaTab(t){sigmaTab=t;render(true)}
-function setSigmaProvider(p){sigmaProvider=p}
+function setSigmaProvider(p){sigmaProvider=p;render(true)}
+function setSigmaModel(id){if(sigmaProvider==='grok')sigmaGrokModel=id;else sigmaGeminiModel=id}
 function exitSigmaAI(){document.body.classList.remove('sigma-ai-open');go('home')}
 
-async function callGemini(prompt,system){
+async function callGemini(prompt,system,modelOverride){
   const key=(sigmaAiKeys.gemini||'').trim();
   if(!key)throw new Error('مفتاح Gemini غير مضبوط. اطلب من الإدارة إضافته من الإعدادات.');
-  const body={
-    contents:[{role:'user',parts:[{text:(system?system+'\n\n':'')+prompt}]}],
-    generationConfig:{temperature:0.7,maxOutputTokens:4096}
-  };
-  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+encodeURIComponent(key),{
-    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
-  });
-  const data=await res.json();
-  if(!res.ok)throw new Error(data?.error?.message||'خطأ Gemini');
-  const text=data?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';
-  if(!text)throw new Error('لم يتم الحصول على رد من Gemini');
-  return text;
+  let model=(modelOverride||sigmaGeminiModel||'gemini-3.8-flash').trim();
+  if(model==='custom')model=(sigmaAiKeys.geminiCustom||'gemini-3.8-flash').trim();
+  const fallbacks=[model,'gemini-3.8-flash','gemini-3.5-flash-lite','gemini-4-hydrogen','gemini-2.5-flash'];
+  const tried=new Set();
+  let lastErr=null;
+  for(const m of fallbacks){
+    if(!m||tried.has(m))continue;tried.add(m);
+    try{
+      const body={
+        contents:[{role:'user',parts:[{text:(system?system+'
+
+':'')+prompt}]}],
+        generationConfig:{temperature:0.7,maxOutputTokens:4096}
+      };
+      const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m)+':generateContent?key='+encodeURIComponent(key),{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+      });
+      const data=await res.json();
+      if(!res.ok){lastErr=new Error((data?.error?.message||'خطأ Gemini')+' ['+m+']');continue}
+      const text=data?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';
+      if(!text){lastErr=new Error('رد فارغ من Gemini ['+m+']');continue}
+      sigmaGeminiModel=m; // remember working model for session
+      return text;
+    }catch(e){lastErr=e}
+  }
+  throw lastErr||new Error('تعذر Gemini');
 }
-async function callGrok(prompt,system){
+async function callGrok(prompt,system,modelOverride){
   const key=(sigmaAiKeys.grok||'').trim();
   if(!key)throw new Error('مفتاح Grok غير مضبوط. اطلب من الإدارة إضافته من الإعدادات.');
-  const messages=[];
-  if(system)messages.push({role:'system',content:system});
-  messages.push({role:'user',content:prompt});
-  const res=await fetch('https://api.x.ai/v1/chat/completions',{
-    method:'POST',
-    headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-    body:JSON.stringify({model:'grok-2-latest',messages,temperature:0.7,max_tokens:4096})
-  });
-  const data=await res.json();
-  if(!res.ok)throw new Error(data?.error?.message||data?.error||'خطأ Grok');
-  const text=data?.choices?.[0]?.message?.content||'';
-  if(!text)throw new Error('لم يتم الحصول على رد من Grok');
-  return text;
+  let model=(modelOverride||sigmaGrokModel||'grok-4.3').trim();
+  if(model==='custom')model=(sigmaAiKeys.grokCustom||'grok-4.3').trim();
+  const fallbacks=[model,'grok-4.3','grok-4.20','grok-4.5','grok-4.6','grok-4.7','grok-2-latest'];
+  const tried=new Set();
+  let lastErr=null;
+  for(const m of fallbacks){
+    if(!m||tried.has(m))continue;tried.add(m);
+    try{
+      const messages=[];
+      if(system)messages.push({role:'system',content:system});
+      messages.push({role:'user',content:prompt});
+      const res=await fetch('https://api.x.ai/v1/chat/completions',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+        body:JSON.stringify({model:m,messages,temperature:0.7,max_tokens:4096})
+      });
+      const data=await res.json();
+      if(!res.ok){lastErr=new Error((data?.error?.message||data?.error||'خطأ Grok')+' ['+m+']');continue}
+      const text=data?.choices?.[0]?.message?.content||'';
+      if(!text){lastErr=new Error('رد فارغ من Grok ['+m+']');continue}
+      sigmaGrokModel=m;
+      return text;
+    }catch(e){lastErr=e}
+  }
+  throw lastErr||new Error('تعذر Grok');
 }
 async function callSigmaAI(prompt,system){
   if(sigmaProvider==='grok'){
@@ -2775,9 +2828,17 @@ ${topic?'الموضوع المحدد: '+topic:''}
 function vSigmaAI(){
   if(!U)return vAuth();
   loadAiKeys();
+  const gOpts=SIGMA_GEMINI_MODELS.filter(m=>m.id!=='custom').map(m=>`<option value="${esc(m.id)}" ${sigmaGeminiModel===m.id?'selected':''}>${esc(m.name)}</option>`).join('');
+  const xOpts=SIGMA_GROK_MODELS.filter(m=>m.id!=='custom').map(m=>`<option value="${esc(m.id)}" ${sigmaGrokModel===m.id?'selected':''}>${esc(m.name)}</option>`).join('');
   const providerHTML=`<div class="sigma-provider">
     <label><input type="radio" name="sigmaProv" value="gemini" ${sigmaProvider==='gemini'?'checked':''} onchange="setSigmaProvider('gemini')"> Gemini</label>
     <label><input type="radio" name="sigmaProv" value="grok" ${sigmaProvider==='grok'?'checked':''} onchange="setSigmaProvider('grok')"> Grok</label>
+  </div>
+  <div style="margin-bottom:10px">
+    <label style="font-size:12px">النموذج</label>
+    <select id="sigmaModelSelect" onchange="setSigmaModel(this.value)" style="margin-bottom:8px">
+      ${sigmaProvider==='grok'?xOpts:gOpts}
+    </select>
   </div>`;
   let body='';
   if(sigmaTab==='chat'){
@@ -2837,13 +2898,30 @@ function vSigmaAI(){
 async function vAdminAiKeys(){
   if(!A)return'<div class="mut">غير مصرح.</div>';
   await loadAiKeys();
-  return`<div class="box"><h2>🔑 مفاتيح SIGMA AI</h2>
-  <p style="color:var(--tx-2);font-weight:600;margin-bottom:12px;line-height:1.7">أدخل مفاتيح Gemini و Grok. تُستخدم من المتصفح (يفضّل لاحقاً نقلها لـ Cloud Functions للحماية).</p>
+  const gOpts=SIGMA_GEMINI_MODELS.map(m=>`<option value="${esc(m.id)}" ${sigmaGeminiModel===m.id?'selected':''}>${esc(m.name)}</option>`).join('');
+  const xOpts=SIGMA_GROK_MODELS.map(m=>`<option value="${esc(m.id)}" ${sigmaGrokModel===m.id?'selected':''}>${esc(m.name)}</option>`).join('');
+  return`<div class="box"><h2>🔑 مفاتيح ونماذج SIGMA AI</h2>
+  <p style="color:var(--tx-2);font-weight:600;margin-bottom:12px;line-height:1.7">اختر النموذج الحالي (Gemini 2.0 لم يعد متاحاً). لو فشل النموذج المختار، المنصة تجرب نماذج بديلة تلقائياً.</p>
   <label>Gemini API Key</label>
   <input id="aiKeyGemini" dir="ltr" value="${esc(sigmaAiKeys.gemini||'')}" placeholder="AIza...">
+  <label>نموذج Gemini الافتراضي</label>
+  <select id="aiModelGemini">${gOpts}</select>
+  <label>نموذج Gemini مخصص (لو اخترت مخصص)</label>
+  <input id="aiCustomGemini" dir="ltr" value="${esc(sigmaAiKeys.geminiCustom||'')}" placeholder="gemini-3.8-flash">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+    <button class="s" onclick="testAiKey('gemini')">🧪 اختبار Gemini</button>
+  </div>
   <label>Grok (xAI) API Key</label>
   <input id="aiKeyGrok" dir="ltr" value="${esc(sigmaAiKeys.grok||'')}" placeholder="xai-...">
-  <button class="btn-glass" onclick="saveAiKeys()">حفظ المفاتيح</button>
+  <label>نموذج Grok الافتراضي</label>
+  <select id="aiModelGrok">${xOpts}</select>
+  <label>نموذج Grok مخصص (لو اخترت مخصص)</label>
+  <input id="aiCustomGrok" dir="ltr" value="${esc(sigmaAiKeys.grokCustom||'')}" placeholder="grok-4.3">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+    <button class="s" onclick="testAiKey('grok')">🧪 اختبار Grok</button>
+  </div>
+  <div id="aiTestResult" class="notice" style="display:none"></div>
+  <button class="btn-glass" onclick="saveAiKeys()">💾 حفظ المفاتيح والنماذج</button>
   </div>
   <div class="box"><h2>📊 امتحانات AI الأخيرة</h2>
   <div id="aiExamsList"><div class="mut">جاري التحميل...</div></div>
@@ -2853,11 +2931,44 @@ async function saveAiKeys(){
   if(!A)return;
   const gemini=($('#aiKeyGemini')?.value||'').trim();
   const grok=($('#aiKeyGrok')?.value||'').trim();
+  const geminiModel=($('#aiModelGemini')?.value||'gemini-3.8-flash').trim();
+  const grokModel=($('#aiModelGrok')?.value||'grok-4.3').trim();
+  const geminiCustom=($('#aiCustomGemini')?.value||'').trim();
+  const grokCustom=($('#aiCustomGrok')?.value||'').trim();
   try{
-    await set(R('settings/aiKeys'),{gemini,grok,updatedAt:Date.now()});
-    sigmaAiKeys={gemini,grok};
-    toast('✅ تم حفظ المفاتيح');
+    await set(R('settings/aiKeys'),{gemini,grok,geminiModel,grokModel,geminiCustom,grokCustom,updatedAt:Date.now()});
+    sigmaAiKeys={gemini,grok,geminiCustom,grokCustom};
+    sigmaGeminiModel=geminiModel;
+    sigmaGrokModel=grokModel;
+    toast('✅ تم حفظ المفاتيح والنماذج');
   }catch(e){toast('تعذر الحفظ')}
+}
+async function testAiKey(provider){
+  if(!A)return;
+  const box=document.getElementById('aiTestResult');
+  if(box){box.style.display='block';box.textContent='جاري الاختبار...'}
+  // read current form values without requiring save
+  const gemini=($('#aiKeyGemini')?.value||'').trim();
+  const grok=($('#aiKeyGrok')?.value||'').trim();
+  const geminiModel=($('#aiModelGemini')?.value||sigmaGeminiModel||'gemini-3.8-flash').trim();
+  const grokModel=($('#aiModelGrok')?.value||sigmaGrokModel||'grok-4.3').trim();
+  const geminiCustom=($('#aiCustomGemini')?.value||'').trim();
+  const grokCustom=($('#aiCustomGrok')?.value||'').trim();
+  sigmaAiKeys={gemini,grok,geminiCustom,grokCustom};
+  sigmaGeminiModel=geminiModel==='custom'?(geminiCustom||'gemini-3.8-flash'):geminiModel;
+  sigmaGrokModel=grokModel==='custom'?(grokCustom||'grok-4.3'):grokModel;
+  try{
+    const prompt='قل كلمة واحدة فقط: مرحبا';
+    const system='أجب بكلمة واحدة فقط.';
+    let text='';
+    if(provider==='gemini')text=await callGemini(prompt,system,sigmaGeminiModel);
+    else text=await callGrok(prompt,system,sigmaGrokModel);
+    if(box)box.innerHTML=`✅ نجح الاختبار (${provider}) — النموذج العامل: <b dir="ltr">${esc(provider==='gemini'?sigmaGeminiModel:sigmaGrokModel)}</b><br>الرد: ${esc((text||'').slice(0,120))}`;
+    toast('✅ المفتاح يعمل');
+  }catch(e){
+    if(box)box.innerHTML=`❌ فشل الاختبار (${provider}): ${esc(e.message||e)}`;
+    toast('فشل الاختبار');
+  }
 }
 async function loadAdminAiExams(){
   const box=document.getElementById('aiExamsList');
@@ -2870,7 +2981,7 @@ async function loadAdminAiExams(){
   }catch(e){box.innerHTML='<div class="err-box">تعذر التحميل</div>'}
 }
 
-Object.assign(window,{go,out,memoryFlip,wordPick,wordUndo,wordCheck,tfPlusAnswer,ngTickSpeed,setSigmaTab,setSigmaProvider,exitSigmaAI,sigmaSendChat,sigmaGenerateExam,saveAiKeys,loadAdminAiExams,vSigmaAI,applyApprovedPassword,deleteActivityLog,clearAllActivityLog,vNewGame,ngEqCheck,ngEqStep,ngGaugeCheck,ngGaugeSet,ngClassify,ngPickPool,ngAnswer,approveUser,rejectUser,vAdminPending,inst,redeem,addT,delT,setB,addV,moreCodes,delV,cp,copyFree,toggleVid,exportPDF,exportCodesPDF,toggleTheme,unban,keepBan,saveEditT,saveEditV,togglePlay,seekRel,toggleMute,toggleFullscreen,replayYT,addLib,delLib,saveEditLib,openNoti,closeNoti,syncGradeOptions,syncEditGradeOptions,openLibraryItem,sendAdminNotification,clearAllNotifications,registerPhone,loginPhone,switchPhoneMode,sendSupportTicket,setSupportStatus,deleteSupportTicket,reopenStudentExam,replySupportTicket,updateProfilePhoto,toggleSupervisor,delUser,addNews,delNews,previewNewsImage,filterStudents,delNoti,clearAllMyNotis,enableNotifications,requestPasswordChange,setStatsFilter,filterTeacherVideos,toggleFav,addQuestion,onQTypeChange,createExam,toggleExamDisabled,delExam,quickEditExam,recordAnswer,submitExam,confirmExitExam,setGrade,saveStudentGrade,banStudent,unbanStudent,outBan,toggleStudentMenu,delCode,resetStudentProgress,openGame,openLabHub,openLab,openFree,gameBack,labBack,labPick,labUndo,labClear,labTool,labRun,labNext,freePick,freeTool,freeRun,freeReset,rushStart,rushAnswer,builderStart,builderAdd,builderUndo,builderReset,breakerStart,breakerPick,scaleStart,scaleStep,scaleCheck,reactStart,reactAnswer,raceStart,raceAnswer,crosswordStart,crosswordInput,crosswordSubmit,wheelStart,wheelSpin,wheelAnswer,guessStart,guessReveal,guessAnswer,sniperStart,sniperShoot,balanceStart,balanceSetCoef,balanceSetCoefActive,balancePromptCoef,balanceCheck,balanceNext,reloadStudents,vGames,toggleLab,removeFromLeaderboard,cycleQuality,cycleNativeQuality,toggleAccessType,savePlatformMessage,deletePlatformMessage,dismissPlatformMessage,startEditNews,cancelEditNews,saveEditedNews,votePoll,editPollForNews,deletePoll,showNewsViewers,startEditNoti,cancelEditNoti,saveEditedNoti,loadAllNotificationsForAdmin,delNotiAdmin,handleGlobalSearch,goToQuestion,selectExamOption,selectExamText,nextExamQuestion,prevExamQuestion,toggleExamFlag,launchConfetti,showExamRules,toggleFocusMode,saveGradeGate,approvePasswordChange,rejectPasswordChange,onNotiTargetChange,filterLabPlayers,reloadLabPlayers,createPromise,completePromise,failPromise,createLiveChallenge,startLiveChallenge,endLiveChallenge,deleteLiveChallenge,answerLiveChallenge,openExamSimulation,vFeaturesHub,vKnowledgeMap,vTimeline,vPromises,vLiveChallengeStudent,vLiveChallengeResults,vAdminLiveChallenge});
+Object.assign(window,{go,out,memoryFlip,wordPick,wordUndo,wordCheck,tfPlusAnswer,ngTickSpeed,setSigmaTab,setSigmaProvider,setSigmaModel,exitSigmaAI,sigmaSendChat,sigmaGenerateExam,saveAiKeys,testAiKey,loadAdminAiExams,vSigmaAI,applyApprovedPassword,deleteActivityLog,clearAllActivityLog,vNewGame,ngEqCheck,ngEqStep,ngGaugeCheck,ngGaugeSet,ngClassify,ngPickPool,ngAnswer,approveUser,rejectUser,vAdminPending,inst,redeem,addT,delT,setB,addV,moreCodes,delV,cp,copyFree,toggleVid,exportPDF,exportCodesPDF,toggleTheme,unban,keepBan,saveEditT,saveEditV,togglePlay,seekRel,toggleMute,toggleFullscreen,replayYT,addLib,delLib,saveEditLib,openNoti,closeNoti,syncGradeOptions,syncEditGradeOptions,openLibraryItem,sendAdminNotification,clearAllNotifications,registerPhone,loginPhone,switchPhoneMode,sendSupportTicket,setSupportStatus,deleteSupportTicket,reopenStudentExam,replySupportTicket,updateProfilePhoto,toggleSupervisor,delUser,addNews,delNews,previewNewsImage,filterStudents,delNoti,clearAllMyNotis,enableNotifications,requestPasswordChange,setStatsFilter,filterTeacherVideos,toggleFav,addQuestion,onQTypeChange,createExam,toggleExamDisabled,delExam,quickEditExam,recordAnswer,submitExam,confirmExitExam,setGrade,saveStudentGrade,banStudent,unbanStudent,outBan,toggleStudentMenu,delCode,resetStudentProgress,openGame,openLabHub,openLab,openFree,gameBack,labBack,labPick,labUndo,labClear,labTool,labRun,labNext,freePick,freeTool,freeRun,freeReset,rushStart,rushAnswer,builderStart,builderAdd,builderUndo,builderReset,breakerStart,breakerPick,scaleStart,scaleStep,scaleCheck,reactStart,reactAnswer,raceStart,raceAnswer,crosswordStart,crosswordInput,crosswordSubmit,wheelStart,wheelSpin,wheelAnswer,guessStart,guessReveal,guessAnswer,sniperStart,sniperShoot,balanceStart,balanceSetCoef,balanceSetCoefActive,balancePromptCoef,balanceCheck,balanceNext,reloadStudents,vGames,toggleLab,removeFromLeaderboard,cycleQuality,cycleNativeQuality,toggleAccessType,savePlatformMessage,deletePlatformMessage,dismissPlatformMessage,startEditNews,cancelEditNews,saveEditedNews,votePoll,editPollForNews,deletePoll,showNewsViewers,startEditNoti,cancelEditNoti,saveEditedNoti,loadAllNotificationsForAdmin,delNotiAdmin,handleGlobalSearch,goToQuestion,selectExamOption,selectExamText,nextExamQuestion,prevExamQuestion,toggleExamFlag,launchConfetti,showExamRules,toggleFocusMode,saveGradeGate,approvePasswordChange,rejectPasswordChange,onNotiTargetChange,filterLabPlayers,reloadLabPlayers,createPromise,completePromise,failPromise,createLiveChallenge,startLiveChallenge,endLiveChallenge,deleteLiveChallenge,answerLiveChallenge,openExamSimulation,vFeaturesHub,vKnowledgeMap,vTimeline,vPromises,vLiveChallengeStudent,vLiveChallengeResults,vAdminLiveChallenge});
 window.__bootAfterUnban=async function(){try{showingBan=false;if(U){if(!A&&!IS_SUPERVISOR){const phoneKey=normPhone(myPhone||'');const pb=phoneKey?await G('bansByPhone/'+phoneKey):null;const b=await G('bans/'+U.uid);if(pb){renderBanned(pb);return}if(b){renderBanned(b);return}}render(true);renderGradeGate()}else{render(true);renderGradeGate()}hideOverlay()}catch(e){try{render(true);renderGradeGate()}catch(_){}}};
 window.addEventListener('error',e=>{try{console.warn('Global error:',e.message)}catch(_){}});
 window.addEventListener('unhandledrejection',e=>{try{console.warn('Unhandled rejection:',e.reason)}catch(_){}});
