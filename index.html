@@ -852,6 +852,49 @@ img[width][height]{height:auto;max-width:100%}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+
+/* ===== SIGMA AI ===== */
+.sigma-ai-fab{
+  position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));left:16px;z-index:70;
+  width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;
+  background:linear-gradient(135deg,#5b5bd6 0%,#7c6cf6 50%,#a78bfa 100%);
+  color:#fff;box-shadow:0 10px 30px -8px rgba(91,91,214,.55),0 0 0 3px rgba(255,255,255,.15);
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .2s var(--ease),box-shadow .2s;
+  animation:sigmaPulse 2.4s ease-in-out infinite;
+}
+.sigma-ai-fab:hover{transform:scale(1.08);box-shadow:0 14px 36px -8px rgba(91,91,214,.7)}
+.sigma-ai-fab:active{transform:scale(.96)}
+.sigma-ai-fab svg{width:28px;height:28px;fill:#fff}
+.sigma-ai-fab .ai-dot{position:absolute;top:6px;right:6px;width:10px;height:10px;border-radius:50%;background:#10b981;border:2px solid #fff}
+@keyframes sigmaPulse{0%,100%{box-shadow:0 10px 30px -8px rgba(91,91,214,.55),0 0 0 0 rgba(124,108,246,.4)}50%{box-shadow:0 10px 30px -8px rgba(91,91,214,.55),0 0 0 10px rgba(124,108,246,0)}}
+html.dark .sigma-ai-fab{box-shadow:0 10px 30px -8px rgba(0,0,0,.6),0 0 0 3px rgba(164,156,255,.2)}
+body.sigma-ai-open .bottombar,body.sigma-ai-open .sigma-ai-fab,body.sigma-ai-open .top-bar{display:none!important}
+body.sigma-ai-open main{padding:0!important;max-width:100%!important}
+body.sigma-ai-open{padding-bottom:0!important}
+.sigma-page{min-height:100dvh;display:flex;flex-direction:column;background:var(--bg)}
+.sigma-header{position:sticky;top:0;z-index:10;background:var(--grad-brand);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:var(--sh-glow)}
+.sigma-header h1{font-size:18px;font-weight:900;margin:0}
+.sigma-header .sigma-sub{font-size:11px;opacity:.9;font-weight:600}
+.sigma-tabs{display:flex;gap:6px;padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--bd);position:sticky;top:56px;z-index:9}
+.sigma-tabs button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--bd);background:var(--surface-2);color:var(--tx-2);font-weight:800;font-size:13px;font-family:inherit;cursor:pointer}
+.sigma-tabs button.on{background:var(--grad-brand);color:#fff;border-color:transparent}
+.sigma-body{flex:1;overflow-y:auto;padding:14px;padding-bottom:100px}
+.sigma-chat{display:flex;flex-direction:column;gap:12px;min-height:40vh}
+.sigma-msg{max-width:92%;padding:12px 14px;border-radius:16px;font-weight:600;line-height:1.7;font-size:14px;white-space:pre-wrap}
+.sigma-msg.user{align-self:flex-start;background:var(--brand-50);color:var(--brand-700);border:1px solid var(--brand-200)}
+.sigma-msg.bot{align-self:flex-end;background:var(--surface);border:1px solid var(--bd);color:var(--tx);box-shadow:var(--sh-sm)}
+html.dark .sigma-msg.user{background:rgba(124,108,246,.2);color:#c0bbff;border-color:rgba(124,108,246,.35)}
+.sigma-input-bar{position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--bd);padding:10px 12px;display:flex;gap:8px;align-items:flex-end}
+.sigma-input-bar textarea{flex:1;min-height:44px;max-height:120px;margin:0;resize:none;border-radius:14px}
+.sigma-input-bar button{height:44px;padding:0 16px;border-radius:14px;flex-shrink:0}
+.sigma-provider{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.sigma-provider label{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--surface-2);font-size:12px;font-weight:800;cursor:pointer}
+.sigma-provider input{width:auto;margin:0}
+.sigma-exam-form .box{margin-bottom:12px}
+.sigma-loading{text-align:center;padding:30px;color:var(--mu);font-weight:700}
+.sigma-exit{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);color:#fff;padding:8px 14px;border-radius:99px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+
 </style>
 </head>
 <body>
@@ -1004,6 +1047,13 @@ function img(f,maxSize=800){return new Promise((resolve,reject)=>{if(!f)return r
 let U=null,A=false,IS_SUPERVISOR=false,S={v:'home'};
 let teachers={},videos={},library={},news={},newsViews={},notifications={},ownNotifications={},broadcastNotifications={},adminNotifications={},supportTickets={};
 let platformMessageData=null;
+let sigmaChat=[];
+let sigmaTab='chat';
+let sigmaProvider='gemini';
+let sigmaBusy=false;
+let sigmaAiKeys={gemini:'',grok:''};
+let sigmaGeneratedExam=null;
+
 let mineVideos={},myLogs={},exams={},examAttempts={},allExamAttempts={};
 let badge='',myPhoto='',myPhone='',userGrade='',hb=null,hbGuard=0,ip=null;
 let unsubs=[],showingBan=false,renderSeq=0,loadedTeachers=false,studentStatsFilter='all';
@@ -1430,11 +1480,19 @@ toast('✅ تم إرسال طلب التسجيل. انتظر موافقة الإ
 function loginPhone(){return once('login',doLogin)}
 async function doLogin(){const phone=normPhone($('#login-phone')?.value||'');const pass=$('#login-pass')?.value||'';const err=$('#login-error');if(err)err.style.display='none';if(!/^01[0-9]{9}$/.test(phone))return showErr('login-error','رقم الهاتف غير صحيح');if(!pass)return showErr('login-error','اكتب كلمة المرور اللي سجلت بيها');const failKey=`login_fails_${phone}`,lockKey=`login_lock_${phone}`;const lockTime=parseInt(store.get(lockKey)||'0',10);if(lockTime){const remaining=Math.ceil((lockTime-Date.now())/60000);if(remaining>0)return showErr('login-error',`تم قفل الحساب مؤقتاً لانك كتبتغلط. حاول بعد ${remaining} دقيقة.`);store.del(lockKey);store.del(failKey)}try{await signInWithEmailAndPassword(auth,`${phone}@sigma.user`,pass);store.del(failKey);toast('✅ تم تسجيل الدخول بنجاح')}catch(e){const m=authMsg(e);if(m!==null)return showErr('login-error',m);const fails=parseInt(store.get(failKey)||'0',10)+1;if(fails>=3){store.set(lockKey,String(Date.now()+15*60*1000));store.del(failKey);showErr('login-error','تم إدخال كلمة مرور خاطئة 3 مرات. الحساب مقفل لمدة 15 دقيقة.')}else{store.set(failKey,String(fails));showErr('login-error',`رقم الهاتف أو كلمة المرور غير صحيحة (المحاولة ${fails} من 3)`)}}}
 
-function render(force=false){const a=ensureApp();if(!force&&examRenderLock)return;if(force)examRenderLock=false;const seq=++renderSeq;if(!U){a.innerHTML=vAuth();return}const views={home:vHome,teacher:vTeacher,code:vCode,watch:vWatch,admin:vAdmin,vid:vVid,edit:vEdit,settings:vSettings,library:vLibrary,editLib:vEditLib,students:vAdminStudents,news:vNews,studentProfile:vStudentProfile,myCodes:vMyCodes,myFavs:vMyFavs,myStats:vMyStats,settingsGrade:vSettingsGrade,settingsPass:vSettingsPass,settingsSupport:vSettingsSupport,exams:vExams,exam:vExamDetail,takeExam:vTakeExam,examResult:vExamResult,games:vGames,features:vFeaturesHub,knowledgeMap:vKnowledgeMap,timeline:vTimeline,promises:vPromises,liveChallenge:vLiveChallengeStudent,liveChallengeResults:vLiveChallengeResults};const fn=views[S.v]||vHome;let res;try{res=fn()}catch(e){a.innerHTML=shell(`<div class="mut">حدث خطأ: ${esc(e.message)}</div>`);afterRender();return}if(res&&typeof res.then==='function'){a.innerHTML=shell('<div class="mut">جارٍ التحميل…</div>');res.then(html=>{if(seq!==renderSeq)return;a.innerHTML=shell(html??'');afterRender()}).catch(e=>{if(seq!==renderSeq)return;a.innerHTML=shell(`<div class="mut">خطأ: ${esc(e.message)}</div>`);afterRender()});return}a.innerHTML=shell(res??'');afterRender()}
-function afterRender(){refreshNotifications();if(S.v==='watch'){pendingEmbedSnapshot=pendingEmbed;initPlayer()}else destroyPlayer()}
+function render(force=false){const a=ensureApp();if(!force&&examRenderLock)return;if(force)examRenderLock=false;const seq=++renderSeq;if(!U){a.innerHTML=vAuth();return}const views={home:vHome,teacher:vTeacher,code:vCode,watch:vWatch,admin:vAdmin,vid:vVid,edit:vEdit,settings:vSettings,library:vLibrary,editLib:vEditLib,students:vAdminStudents,news:vNews,studentProfile:vStudentProfile,myCodes:vMyCodes,myFavs:vMyFavs,myStats:vMyStats,settingsGrade:vSettingsGrade,settingsPass:vSettingsPass,settingsSupport:vSettingsSupport,exams:vExams,exam:vExamDetail,takeExam:vTakeExam,examResult:vExamResult,games:vGames,features:vFeaturesHub,knowledgeMap:vKnowledgeMap,timeline:vTimeline,promises:vPromises,liveChallenge:vLiveChallengeStudent,liveChallengeResults:vLiveChallengeResults,sigmaAI:vSigmaAI};const fn=views[S.v]||vHome;let res;try{res=fn()}catch(e){a.innerHTML=shell(`<div class="mut">حدث خطأ: ${esc(e.message)}</div>`);afterRender();return}if(res&&typeof res.then==='function'){a.innerHTML=shell('<div class="mut">جارٍ التحميل…</div>');res.then(html=>{if(seq!==renderSeq)return;a.innerHTML=shell(html??'');afterRender()}).catch(e=>{if(seq!==renderSeq)return;a.innerHTML=shell(`<div class="mut">خطأ: ${esc(e.message)}</div>`);afterRender()});return}a.innerHTML=shell(res??'');afterRender()}
+function afterRender(){refreshNotifications();if(S.v==='watch'){pendingEmbedSnapshot=pendingEmbed;initPlayer()}else destroyPlayer();if(S.v==='sigmaAI'){const box=document.getElementById('sigmaChatBox');if(box)box.scrollTop=box.scrollHeight;document.body.classList.add('sigma-ai-open')}else document.body.classList.remove('sigma-ai-open')}
 function renderTopbar(){const slot=document.getElementById('topbar-slot');if(slot){slot.innerHTML=topBarHTML();refreshNotifications()}else render()}
 function topBarHTML(){if(!U)return'';const firstName=(U.displayName||'الطالب').split(' ')[0];const isDark=document.documentElement.classList.contains('dark');const avatar=myPhoto||U.photoURL||avatarOf(U.displayName);const avatarAlt='صورة الملف الشخصي لـ '+(U.displayName||'الطالب');return`<header class="top-bar" role="banner"><div class="welcome"><h1>منصة سيجما التعليمية — أهلاً، ${esc(firstName)}</h1><p>دروس فيديو · امتحانات إلكترونية · مختبرات تفاعلية</p><div class="actions" role="toolbar" aria-label="إجراءات سريعة">${ip?`<button class="action-btn icon-only" type="button" onclick="inst()" title="تثبيت التطبيق" aria-label="تثبيت التطبيق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg></button>`:''}<button class="action-btn icon-only" type="button" onclick="openNoti()" title="الإشعارات" aria-label="فتح الإشعارات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="notiBadge" class="badge-dot" style="display:none"></span></button><button class="action-btn icon-only" type="button" onclick="toggleTheme()" title="${isDark?'الوضع النهاري':'الوضع الليلي'}" aria-label="${isDark?'تفعيل الوضع النهاري':'تفعيل الوضع الليلي'}"><svg viewBox="0 0 24 24" aria-hidden="true">${isDark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>':'<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>'}</svg></button></div></div><div class="user-area"><img src="${esc(avatar)}" alt="${esc(avatarAlt)}" width="56" height="56" class="avatar-lg" decoding="async" fetchpriority="high" onclick="go('settings')" title="الإعدادات"></div></header>`}
-function shell(body){return`<div id="topbar-slot">${topBarHTML()}</div><main style="padding-bottom:calc(100px + env(safe-area-inset-bottom))">${body}</main>${bottomBar()}`}
+function shell(body){
+  const isAI=S.v==='sigmaAI';
+  document.body.classList.toggle('sigma-ai-open',isAI);
+  if(isAI)return`<main style="padding:0;max-width:100%">${body}</main>`;
+  const fab=(U&&!A&&!IS_SUPERVISOR)?`<button class="sigma-ai-fab" onclick="go('sigmaAI')" title="SIGMA AI" aria-label="مساعد سيجما الذكي"><span class="ai-dot"></span><svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2zm-1 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm4 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></button>`:'';
+  // staff can also use AI
+  const fabAll=U?`<button class="sigma-ai-fab" onclick="go('sigmaAI')" title="SIGMA AI" aria-label="مساعد سيجما الذكي"><span class="ai-dot"></span><svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2zm-1 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm4 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg></button>`:'';
+  return`<div id="topbar-slot">${topBarHTML()}</div><main style="padding-bottom:calc(100px + env(safe-area-inset-bottom))">${body}</main>${bottomBar()}${fabAll}`;
+}
 function bottomBar(){const on=k=>S.v===k||(k==='home'&&['teacher','code','watch'].includes(S.v));const svgHome=`<svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>`;const svgNews=`<svg viewBox="0 0 24 24"><path d="M20 3H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 5h-2V5h2v3zM4 19h16v2H4z"/></svg>`;const svgLibrary=`<svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/></svg>`;const svgExams=`<svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>`;const svgGames=`<svg viewBox="0 0 24 24"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm5-3c-.83 0-1.5-.67-1.5-1.5S19.67 9 20.5 9s1.5.67 1.5 1.5S21.33 12 20.5 12z"/></svg>`;const svgSettings=`<svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>`;const svgAdmin=`<svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>`;const adminOn=['admin','vid','edit','editLib','students','studentProfile'].includes(S.v);const isStaff=A||IS_SUPERVISOR;return`<nav class="bottombar" aria-label="التنقل"><button class="${on('home')?'on':''}" onclick="go('home')">${svgHome}<span>الرئيسية</span></button><button class="${on('news')?'on':''}" onclick="go('news')">${svgNews}<span>الأخبار</span></button><button class="${on('library')?'on':''}" onclick="go('library')">${svgLibrary}<span>المكتبة</span></button><button class="${['exams','exam','takeExam','examResult'].includes(S.v)?'on':''}" onclick="go('exams')">${svgExams}<span>الامتحانات</span></button><button class="${S.v==='games'?'on':''}" onclick="go('games','','hub')">${svgGames}<span>المختبر</span></button><button class="${on('settings')?'on':''}" onclick="go('settings')">${svgSettings}<span>الإعدادات</span></button>${isStaff?`<button class="${adminOn?'on':''}" onclick="go('admin','','dashboard')">${svgAdmin}<span>التحكم</span></button>`:''}</nav>`}
 function toggleTheme(){document.documentElement.classList.toggle('dark');store.set(THEME_KEY,document.documentElement.classList.contains('dark')?'dark':'light');render(true)}
 function backBtn(target){return`<button class="s" onclick="${target}" style="margin-bottom:16px">← رجوع</button>`}
@@ -1498,7 +1556,7 @@ async function addNews(){return once('news',doAddNews)}
 async function doAddNews(){if(!A&&!IS_SUPERVISOR)return toast('غير مصرح');const text=$('#newText')?.value.trim()||'';const url=$('#newVid')?.value.trim()||'';const file=$('#newImg')?.files?.[0];if(!text&&!file&&!url)return toast('يجب إضافة نص أو صورة أو فيديو');if(url&&!/^https?:\/\//i.test(url))return toast('رابط الفيديو يجب أن يبدأ بـ https://');try{let photo='';if(file){if(!file.type.startsWith('image/'))return toast('اختر ملف صورة صالحاً');if(file.size>10*1024*1024)return toast('حجم الصورة يجب ألا يتجاوز 10 ميجابايت');photo=await img(file,1800);if(!photo)return toast('تم إلغاء الصورة')}const newsId='n'+Date.now();await set(R('news/'+newsId),{text,url,photo,created:Date.now()});toast('✅ تم نشر الخبر');render(true)}catch(e){toast('تعذر نشر الخبر: '+e.message)}}
 async function delNews(id){if(!A&&!IS_SUPERVISOR)return toast('غير مصرح');if(!confirm('حذف هذا الخبر؟'))return;try{await remove(R('news/'+id));await remove(R('newsPolls/'+id)).catch(()=>{});toast('تم الحذف');render(true)}catch(e){toast('تعذر الحذف')}}
 
-async function vAdmin(){if(!A&&!IS_SUPERVISOR)return'<div class="mut">غير مصرح.</div>';const tab=S.tab||'dashboard';const allowedTabs=A?[['dashboard','📊 الرئيسية'],['pending','🆕 طلبات التسجيل'],['videos','🎬 الفيديوهات'],['news','📰 الأخبار'],['teachers','👨‍🏫 المدرسون'],['library','📚 المكتبة'],['students','👥 الطلاب'],['exams','📝 الامتحانات'],['support','📩 الشكاوى'],['send_notification','🔔 إرسال إشعار'],['platform_message','📢 رسالة المنصة'],['bans','🚫 الحظر'],['autobans','⚠️ حظر تلقائي'],['lab','🔬 المختبر'],['live_challenge','⚡ تحدي حي'],['badge','🏅 صورة التعريف'],['password_requests','🔐 طلبات كلمة المرور'],['notifications_hub','📨 مركز الإشعارات'],['activity','📈 نشاط الطلاب']]:[['dashboard','📊 الرئيسية'],['videos','🎬 الفيديوهات'],['news','📰 الأخبار'],['exams','📝 الامتحانات'],['live_challenge','⚡ تحدي حي'],['platform_message','📢 رسالة المنصة']];const effTab=allowedTabs.some(([k])=>k===tab)?tab:'dashboard';const tb=`<div class="admin-tabs">${allowedTabs.map(([k,n])=>`<button class="${effTab===k?'on':''}" onclick="go('admin','','${k}')">${n}</button>`).join('')}</div>`;if(effTab==='dashboard'){if(!Object.keys(adminUsersList||{}).length)adminUsersList=(await G('users'))||{};return tb+vAdminDashboard()}if(effTab==='teachers')return tb+vAdminTeachers();if(effTab==='library')return tb+vAdminLibrary();if(effTab==='students')return tb+await vAdminStudents();if(effTab==='send_notification')return tb+vSendNotification();if(effTab==='platform_message')return tb+await vAdminPlatformMessage();if(effTab==='exams')return tb+await vAdminExams();if(effTab==='support')return tb+await vAdminSupport();if(effTab==='badge')return tb+vAdminBadge();if(effTab==='bans')return tb+await vAdminBans();if(effTab==='autobans')return tb+await vAdminAutoBans();if(effTab==='lab')return tb+await vAdminLab();if(effTab==='live_challenge')return tb+await vAdminLiveChallenge();if(effTab==='news')return tb+vAdminNews();if(effTab==='pending')return tb+await vAdminPending();if(effTab==='password_requests')return tb+await vAdminPasswordRequests();if(effTab==='notifications_hub')return tb+await vAdminNotificationsHub();if(effTab==='activity')return tb+await vAdminActivity();return tb+vAdminVideos()}
+async function vAdmin(){if(!A&&!IS_SUPERVISOR)return'<div class="mut">غير مصرح.</div>';const tab=S.tab||'dashboard';const allowedTabs=A?[['dashboard','📊 الرئيسية'],['pending','🆕 طلبات التسجيل'],['videos','🎬 الفيديوهات'],['news','📰 الأخبار'],['teachers','👨‍🏫 المدرسون'],['library','📚 المكتبة'],['students','👥 الطلاب'],['exams','📝 الامتحانات'],['support','📩 الشكاوى'],['send_notification','🔔 إرسال إشعار'],['platform_message','📢 رسالة المنصة'],['bans','🚫 الحظر'],['autobans','⚠️ حظر تلقائي'],['lab','🔬 المختبر'],['live_challenge','⚡ تحدي حي'],['badge','🏅 صورة التعريف'],['password_requests','🔐 طلبات كلمة المرور'],['notifications_hub','📨 مركز الإشعارات'],['activity','📈 نشاط الطلاب'],['ai_keys','🤖 SIGMA AI']]:[['dashboard','📊 الرئيسية'],['videos','🎬 الفيديوهات'],['news','📰 الأخبار'],['exams','📝 الامتحانات'],['live_challenge','⚡ تحدي حي'],['platform_message','📢 رسالة المنصة']];const effTab=allowedTabs.some(([k])=>k===tab)?tab:'dashboard';const tb=`<div class="admin-tabs">${allowedTabs.map(([k,n])=>`<button class="${effTab===k?'on':''}" onclick="go('admin','','${k}')">${n}</button>`).join('')}</div>`;if(effTab==='dashboard'){if(!Object.keys(adminUsersList||{}).length)adminUsersList=(await G('users'))||{};return tb+vAdminDashboard()}if(effTab==='teachers')return tb+vAdminTeachers();if(effTab==='library')return tb+vAdminLibrary();if(effTab==='students')return tb+await vAdminStudents();if(effTab==='send_notification')return tb+vSendNotification();if(effTab==='platform_message')return tb+await vAdminPlatformMessage();if(effTab==='exams')return tb+await vAdminExams();if(effTab==='support')return tb+await vAdminSupport();if(effTab==='badge')return tb+vAdminBadge();if(effTab==='bans')return tb+await vAdminBans();if(effTab==='autobans')return tb+await vAdminAutoBans();if(effTab==='lab')return tb+await vAdminLab();if(effTab==='live_challenge')return tb+await vAdminLiveChallenge();if(effTab==='news')return tb+vAdminNews();if(effTab==='pending')return tb+await vAdminPending();if(effTab==='password_requests')return tb+await vAdminPasswordRequests();if(effTab==='notifications_hub')return tb+await vAdminNotificationsHub();if(effTab==='activity')return tb+await vAdminActivity();if(effTab==='ai_keys'){const html=tb+await vAdminAiKeys();setTimeout(loadAdminAiExams,100);return html}return tb+vAdminVideos()}
 function vAdminDashboard(){const totalStudents=Object.keys(adminUsersList||{}).length||0;const pendingCount=Object.values(adminUsersList||{}).filter(u=>u&&(u.status==='pending'||u.approved===false)&&!isAdminPhone(u.phone||'')).length;const totalVideos=Object.keys(videos||{}).length||0;const totalExams=Object.keys(exams||{}).length||0;const pendingRequests=Object.values(passwordChangeRequests||{}).filter(r=>r.status==='pending').length;return`${pendingCount?`<div class="notice" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center"><b>🆕 ${pendingCount} طلب تسجيل بانتظار الموافقة</b><button class="g btn-glass" style="padding:6px 14px;font-size:12px" onclick="go('admin','','pending')">مراجعة</button></div>`:''}<div class="stats-summary"><div class="stat-box"><div class="stat-num">${totalStudents}</div><div class="stat-label">إجمالي الطلاب</div></div><div class="stat-box ok"><div class="stat-num">${totalVideos}</div><div class="stat-label">الفيديوهات</div></div><div class="stat-box warn"><div class="stat-num">${totalExams}</div><div class="stat-label">الامتحانات</div></div>${pendingRequests?`<div class="stat-box warn"><div class="stat-num">${pendingRequests}</div><div class="stat-label">طلبات كلمة المرور</div></div>`:''}</div><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:15px"><div class="box" style="margin:0;padding:15px;display:flex;justify-content:space-between;align-items:center"><div><b>آخر الأخبار</b></div><button class="s" style="padding:5px 10px;font-size:12px" onclick="go('admin','','news')">عرض الكل</button></div><div class="box" style="margin:0;padding:15px;display:flex;justify-content:space-between;align-items:center"><div><b>أحدث الشكاوى</b></div><button class="s" style="padding:5px 10px;font-size:12px" onclick="go('admin','','support')">عرض الكل</button></div><div class="box" style="margin:0;padding:15px;display:flex;justify-content:space-between;align-items:center"><div><b>مركز الإشعارات</b></div><button class="s" style="padding:5px 10px;font-size:12px" onclick="go('admin','','notifications_hub')">عرض الكل</button></div><div class="box" style="margin:0;padding:15px;display:flex;justify-content:space-between;align-items:center"><div><b>📈 نشاط الطلاب</b></div><button class="s" style="padding:5px 10px;font-size:12px" onclick="go('admin','','activity')">عرض</button></div><div class="box" style="margin:0;padding:15px;display:flex;justify-content:space-between;align-items:center"><div><b>إحصائيات المختبر</b></div><button class="s" style="padding:5px 10px;font-size:12px" onclick="go('admin','','lab')">عرض الكل</button></div>${pendingRequests?`<div class="box" style="margin:0;padding:15px;display:flex;justify-content:space-between;align-items:center;background:var(--warn)"><div><b style="color:#fff">🔐 طلبات كلمة مرور معلقة (${pendingRequests})</b></div><button class="s" style="padding:5px 10px;font-size:12px" onclick="go('admin','','password_requests')">عرض</button></div>`:''}</div>`}
 async function vAdminNotificationsHub(){if(!A)return'<div class="mut">غير مصرح.</div>';await loadAllNotificationsForAdmin();const list=[...adminAllNotifications].sort((a,b)=>(b.created||0)-(a.created||0));const grouped={all:[],personal:[],admin:[]};list.forEach(n=>{if(grouped[n._src])grouped[n._src].push(n)});const renderList=(items,label,src)=>{if(!items.length)return`<div class="mut" style="padding:16px">لا يوجد</div>`;return items.slice(0,200).map(n=>`<div class="noti-item" style="padding:10px"><div class="noti-content"><div class="noti-text" style="font-size:13px">${esc(n.text||'')}</div><div class="noti-date">${fd(n.created)}${n._uid?` · إلى: ${esc(adminUsersList[n._uid]?.name||n._uid.slice(0,8))}`:''}${n.views?` · 👁 ${n.views}`:''}</div></div><div class="noti-actions"><button class="edit-btn" onclick="startEditNoti('${esc(n._key)}','${src}','${esc(n._uid||'')}')">✏️</button><button onclick="delNotiAdmin('${esc(n._key)}','${src}','${esc(n._uid||'')}')">✕</button></div></div>`).join('')};return`<div class="box"><h2>📨 مركز الإشعارات — كل الإشعارات</h2><div class="stats-summary"><div class="stat-box"><div class="stat-num">${grouped.all.length}</div><div class="stat-label">إشعارات عامة</div></div><div class="stat-box ok"><div class="stat-num">${grouped.personal.length}</div><div class="stat-label">إشعارات شخصية</div></div><div class="stat-box warn"><div class="stat-num">${grouped.admin.length}</div><div class="stat-label">إشعارات إدارية</div></div></div><button class="s" style="margin-bottom:14px" onclick="loadAllNotificationsForAdmin().then(()=>render(true))">🔄 تحديث</button><h3 style="color:var(--brand-700);margin:16px 0 10px">📢 إشعارات عامة (لكل الطلاب)</h3>${renderList(grouped.all,'عام','all')}<h3 style="color:var(--brand-700);margin:16px 0 10px">👤 إشعارات شخصية</h3>${renderList(grouped.personal,'شخصي','personal')}<h3 style="color:var(--brand-700);margin:16px 0 10px">🚨 إشعارات إدارية</h3>${renderList(grouped.admin,'إداري','admin')}</div>`}
 async function vAdminActivity(){
@@ -2543,7 +2601,276 @@ async function vFeaturesHub(){
     <div class="feature-card" onclick="enableNotifications()"><div class="fc-icon">🔔</div><div class="fc-name">الإشعارات</div><div class="fc-desc">فعّل التنبيهات</div></div>
   </div>`;
 }
-Object.assign(window,{go,out,memoryFlip,wordPick,wordUndo,wordCheck,tfPlusAnswer,ngTickSpeed,applyApprovedPassword,deleteActivityLog,clearAllActivityLog,vNewGame,ngEqCheck,ngEqStep,ngGaugeCheck,ngGaugeSet,ngClassify,ngPickPool,ngAnswer,approveUser,rejectUser,vAdminPending,inst,redeem,addT,delT,setB,addV,moreCodes,delV,cp,copyFree,toggleVid,exportPDF,exportCodesPDF,toggleTheme,unban,keepBan,saveEditT,saveEditV,togglePlay,seekRel,toggleMute,toggleFullscreen,replayYT,addLib,delLib,saveEditLib,openNoti,closeNoti,syncGradeOptions,syncEditGradeOptions,openLibraryItem,sendAdminNotification,clearAllNotifications,registerPhone,loginPhone,switchPhoneMode,sendSupportTicket,setSupportStatus,deleteSupportTicket,reopenStudentExam,replySupportTicket,updateProfilePhoto,toggleSupervisor,delUser,addNews,delNews,previewNewsImage,filterStudents,delNoti,clearAllMyNotis,enableNotifications,requestPasswordChange,setStatsFilter,filterTeacherVideos,toggleFav,addQuestion,onQTypeChange,createExam,toggleExamDisabled,delExam,quickEditExam,recordAnswer,submitExam,confirmExitExam,setGrade,saveStudentGrade,banStudent,unbanStudent,outBan,toggleStudentMenu,delCode,resetStudentProgress,openGame,openLabHub,openLab,openFree,gameBack,labBack,labPick,labUndo,labClear,labTool,labRun,labNext,freePick,freeTool,freeRun,freeReset,rushStart,rushAnswer,builderStart,builderAdd,builderUndo,builderReset,breakerStart,breakerPick,scaleStart,scaleStep,scaleCheck,reactStart,reactAnswer,raceStart,raceAnswer,crosswordStart,crosswordInput,crosswordSubmit,wheelStart,wheelSpin,wheelAnswer,guessStart,guessReveal,guessAnswer,sniperStart,sniperShoot,balanceStart,balanceSetCoef,balanceSetCoefActive,balancePromptCoef,balanceCheck,balanceNext,reloadStudents,vGames,toggleLab,removeFromLeaderboard,cycleQuality,cycleNativeQuality,toggleAccessType,savePlatformMessage,deletePlatformMessage,dismissPlatformMessage,startEditNews,cancelEditNews,saveEditedNews,votePoll,editPollForNews,deletePoll,showNewsViewers,startEditNoti,cancelEditNoti,saveEditedNoti,loadAllNotificationsForAdmin,delNotiAdmin,handleGlobalSearch,goToQuestion,selectExamOption,selectExamText,nextExamQuestion,prevExamQuestion,toggleExamFlag,launchConfetti,showExamRules,toggleFocusMode,saveGradeGate,approvePasswordChange,rejectPasswordChange,onNotiTargetChange,filterLabPlayers,reloadLabPlayers,createPromise,completePromise,failPromise,createLiveChallenge,startLiveChallenge,endLiveChallenge,deleteLiveChallenge,answerLiveChallenge,openExamSimulation,vFeaturesHub,vKnowledgeMap,vTimeline,vPromises,vLiveChallengeStudent,vLiveChallengeResults,vAdminLiveChallenge});
+
+/* ========== SIGMA AI ========== */
+async function loadAiKeys(){
+  try{
+    const k=await G('settings/aiKeys');
+    if(k&&typeof k==='object')sigmaAiKeys={gemini:k.gemini||'',grok:k.grok||''};
+  }catch(e){}
+}
+function setSigmaTab(t){sigmaTab=t;render(true)}
+function setSigmaProvider(p){sigmaProvider=p}
+function exitSigmaAI(){document.body.classList.remove('sigma-ai-open');go('home')}
+
+async function callGemini(prompt,system){
+  const key=(sigmaAiKeys.gemini||'').trim();
+  if(!key)throw new Error('مفتاح Gemini غير مضبوط. اطلب من الإدارة إضافته من الإعدادات.');
+  const body={
+    contents:[{role:'user',parts:[{text:(system?system+'\n\n':'')+prompt}]}],
+    generationConfig:{temperature:0.7,maxOutputTokens:4096}
+  };
+  const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+encodeURIComponent(key),{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+  });
+  const data=await res.json();
+  if(!res.ok)throw new Error(data?.error?.message||'خطأ Gemini');
+  const text=data?.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';
+  if(!text)throw new Error('لم يتم الحصول على رد من Gemini');
+  return text;
+}
+async function callGrok(prompt,system){
+  const key=(sigmaAiKeys.grok||'').trim();
+  if(!key)throw new Error('مفتاح Grok غير مضبوط. اطلب من الإدارة إضافته من الإعدادات.');
+  const messages=[];
+  if(system)messages.push({role:'system',content:system});
+  messages.push({role:'user',content:prompt});
+  const res=await fetch('https://api.x.ai/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+    body:JSON.stringify({model:'grok-2-latest',messages,temperature:0.7,max_tokens:4096})
+  });
+  const data=await res.json();
+  if(!res.ok)throw new Error(data?.error?.message||data?.error||'خطأ Grok');
+  const text=data?.choices?.[0]?.message?.content||'';
+  if(!text)throw new Error('لم يتم الحصول على رد من Grok');
+  return text;
+}
+async function callSigmaAI(prompt,system){
+  if(sigmaProvider==='grok'){
+    try{return await callGrok(prompt,system)}catch(e){
+      // fallback to gemini
+      try{return await callGemini(prompt,system)}catch(e2){throw e}
+    }
+  }
+  try{return await callGemini(prompt,system)}catch(e){
+    try{return await callGrok(prompt,system)}catch(e2){throw e}
+  }
+}
+
+async function sigmaSendChat(){
+  if(sigmaBusy)return;
+  const ta=document.getElementById('sigmaChatInput');
+  const text=(ta?.value||'').trim();
+  if(!text)return toast('اكتب سؤالك');
+  ta.value='';
+  sigmaChat.push({role:'user',text,at:Date.now()});
+  sigmaBusy=true;render(true);
+  const system='أنت SIGMA، مساعد تعليمي ذكي لمنصة سيجما التعليمية المصرية. أجب بالعربية الفصحى المبسطة بوضوح ودقة. ساعد الطلاب في كل المواد والمراحل (ابتدائي، إعدادي، ثانوي). اشرح خطوة بخطوة عند الحاجة. لا تختلق معلومات علمية خاطئة.';
+  try{
+    await loadAiKeys();
+    const reply=await callSigmaAI(text,system);
+    sigmaChat.push({role:'bot',text:reply,at:Date.now()});
+  }catch(e){
+    sigmaChat.push({role:'bot',text:'⚠️ '+((e&&e.message)||'تعذر الاتصال بالمساعد. تحقق من المفاتيح أو الاتصال.'),at:Date.now()});
+  }
+  sigmaBusy=false;render(true);
+  setTimeout(()=>{const box=document.getElementById('sigmaChatBox');if(box)box.scrollTop=box.scrollHeight},50);
+}
+
+function parseAIExamJSON(raw){
+  let s=String(raw||'').trim();
+  // extract JSON block if wrapped in markdown
+  const m=s.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if(m)s=m[1].trim();
+  const start=s.indexOf('{');const end=s.lastIndexOf('}');
+  if(start>=0&&end>start)s=s.slice(start,end+1);
+  const data=JSON.parse(s);
+  if(!data.questions||!Array.isArray(data.questions)||!data.questions.length)throw new Error('صيغة الامتحان غير صحيحة');
+  const questions=data.questions.map((q,i)=>{
+    const type=(q.type||'mcq').toLowerCase();
+    if(type==='mcq'){
+      const opts=Array.isArray(q.options)?q.options.map(String):[];
+      let correct=typeof q.correct==='number'?q.correct:opts.indexOf(String(q.correct));
+      if(correct<0)correct=0;
+      return{type:'mcq',text:String(q.text||q.q||('سؤال '+(i+1))),options:opts.length?opts:['أ','ب','ج','د'],correct,points:+q.points||1};
+    }
+    if(type==='tf'||type==='truefalse'){
+      const c=q.correct===true||q.correct==='true'||q.correct===1||q.correct==='صح';
+      return{type:'tf',text:String(q.text||q.q||('سؤال '+(i+1))),correct:c,points:+q.points||1};
+    }
+    return{type:'short',text:String(q.text||q.q||('سؤال '+(i+1))),correct:String(q.correct||''),points:+q.points||1};
+  });
+  return{
+    title:String(data.title||'امتحان SIGMA AI'),
+    subject:String(data.subject||''),
+    grade:String(data.grade||userGrade||''),
+    duration:Math.min(180,Math.max(5,+data.duration||30)),
+    rules:String(data.rules||'امتحان مولّد بواسطة SIGMA AI. اقرأ كل سؤال جيداً ثم سلّم.'),
+    questions,
+    source:'ai',
+    createdAt:Date.now()
+  };
+}
+
+async function sigmaGenerateExam(){
+  if(sigmaBusy)return;
+  const subject=($('#sigmaExSubject')?.value||'').trim();
+  const grade=($('#sigmaExGrade')?.value||userGrade||'').trim();
+  const count=Math.min(30,Math.max(3,parseInt($('#sigmaExCount')?.value||'10',10)));
+  const qtype=($('#sigmaExType')?.value||'mixed');
+  const difficulty=($('#sigmaExDiff')?.value||'medium');
+  const topic=($('#sigmaExTopic')?.value||'').trim();
+  if(!subject)return toast('حدد المادة');
+  if(!grade)return toast('حدد الصف');
+  sigmaBusy=true;render(true);
+  const typeHint=qtype==='mcq'?'كل الأسئلة اختيار من متعدد (mcq) مع 4 خيارات':qtype==='tf'?'كل الأسئلة صح أو خطأ (tf)':qtype==='short'?'كل الأسئلة إجابة قصيرة (short)':'مزيج من mcq و tf';
+  const system='أنت مولّد امتحانات تعليمية للمنهج المصري. أخرج JSON فقط بدون أي نص خارجي.';
+  const prompt=`أنشئ امتحاناً تعليمياً بالعربية:
+المادة: ${subject}
+الصف: ${grade}
+عدد الأسئلة: ${count}
+نوع الأسئلة: ${typeHint}
+المستوى: ${difficulty}
+${topic?'الموضوع المحدد: '+topic:''}
+
+أرجع JSON بهذا الشكل فقط:
+{
+  "title": "عنوان الامتحان",
+  "subject": "${subject}",
+  "grade": "${grade}",
+  "duration": 30,
+  "rules": "تعليمات قصيرة",
+  "questions": [
+    {"type":"mcq","text":"نص السؤال","options":["أ","ب","ج","د"],"correct":0,"points":1},
+    {"type":"tf","text":"عبارة","correct":true,"points":1},
+    {"type":"short","text":"سؤال قصير","correct":"الإجابة النموذجية","points":1}
+  ]
+}
+تأكد أن الأسئلة مناسبة للصف والمنهج المصري، وصحيحة علمياً.`;
+  try{
+    await loadAiKeys();
+    const raw=await callSigmaAI(prompt,system);
+    const exam=parseAIExamJSON(raw);
+    const id='ai_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    exam.id=id;
+    exam.createdBy=U?.uid||'';
+    exam.createdByName=U?.displayName||'';
+    // store locally + firebase for admin
+    exams[id]=exam;
+    sigmaGeneratedExam=exam;
+    try{await set(R('aiExams/'+id),{...exam,studentUid:U.uid,studentName:U.displayName||'',createdAt:Date.now()})}catch(_e){}
+    sigmaBusy=false;
+    toast('✅ تم إنشاء الامتحان');
+    // start like normal exam
+    S.filter='';
+    showExamRules(id);
+  }catch(e){
+    sigmaBusy=false;
+    toast('تعذر التوليد: '+((e&&e.message)||''));
+    render(true);
+  }
+}
+
+function vSigmaAI(){
+  if(!U)return vAuth();
+  loadAiKeys();
+  const providerHTML=`<div class="sigma-provider">
+    <label><input type="radio" name="sigmaProv" value="gemini" ${sigmaProvider==='gemini'?'checked':''} onchange="setSigmaProvider('gemini')"> Gemini</label>
+    <label><input type="radio" name="sigmaProv" value="grok" ${sigmaProvider==='grok'?'checked':''} onchange="setSigmaProvider('grok')"> Grok</label>
+  </div>`;
+  let body='';
+  if(sigmaTab==='chat'){
+    const msgs=sigmaChat.length?sigmaChat.map(m=>`<div class="sigma-msg ${m.role==='user'?'user':'bot'}">${esc(m.text)}</div>`).join(''):`<div class="mut">مرحباً! أنا SIGMA 🤖<br>اسألني عن أي درس أو مفهوم في أي مادة.</div>`;
+    body=`<div class="sigma-body" id="sigmaChatBox"><div class="sigma-chat">${msgs}${sigmaBusy?`<div class="sigma-msg bot">جاري التفكير...</div>`:''}</div></div>
+      <div class="sigma-input-bar">
+        <textarea id="sigmaChatInput" rows="1" placeholder="اسأل SIGMA عن أي شيء..." ${sigmaBusy?'disabled':''} onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sigmaSendChat()}"></textarea>
+        <button class="btn-glass" onclick="sigmaSendChat()" ${sigmaBusy?'disabled':''}>إرسال</button>
+      </div>`;
+  }else{
+    const gradeOpts=ALL_GRADES.map(g=>`<option value="${esc(g)}" ${g===(userGrade||'')?'selected':''}>${esc(g)}</option>`).join('');
+    body=`<div class="sigma-body">
+      ${providerHTML}
+      <div class="box sigma-exam-form">
+        <h2 style="margin-bottom:12px">📝 توليد امتحان بالذكاء الاصطناعي</h2>
+        <label>المادة</label>
+        <input id="sigmaExSubject" placeholder="مثال: علوم، رياضيات، لغة عربية، إنجليزي، دراسات...">
+        <label>الصف</label>
+        <select id="sigmaExGrade">${gradeOpts}</select>
+        <label>الموضوع (اختياري)</label>
+        <input id="sigmaExTopic" placeholder="مثال: الحركة، الكسور، النحو...">
+        <label>عدد الأسئلة</label>
+        <input id="sigmaExCount" type="number" min="3" max="30" value="10">
+        <label>نوع الأسئلة</label>
+        <select id="sigmaExType">
+          <option value="mixed">مزيج</option>
+          <option value="mcq">اختيار من متعدد</option>
+          <option value="tf">صح وخطأ</option>
+          <option value="short">إجابة قصيرة</option>
+        </select>
+        <label>المستوى</label>
+        <select id="sigmaExDiff">
+          <option value="easy">سهل</option>
+          <option value="medium" selected>متوسط</option>
+          <option value="hard">صعب</option>
+        </select>
+        <button class="btn-glass" style="width:100%;margin-top:8px" onclick="sigmaGenerateExam()" ${sigmaBusy?'disabled':''}>${sigmaBusy?'جاري التوليد...':'✨ أنشئ الامتحان وابدأ'}</button>
+        <p class="mut-inline" style="margin-top:12px;display:block;text-align:center">الامتحان هيتحسب درجته ويتسجل في حسابك زي امتحانات المنصة</p>
+      </div>
+      <div class="notice">💡 نصيحة: حدد الموضوع بدقة عشان الأسئلة تكون أقرب للمنهج.</div>
+    </div>`;
+  }
+  return`<div class="sigma-page">
+    <div class="sigma-header">
+      <div><h1>🤖 SIGMA AI</h1><div class="sigma-sub">مساعدك الدراسي الذكي</div></div>
+      <button class="sigma-exit" onclick="exitSigmaAI()">✕ خروج</button>
+    </div>
+    <div class="sigma-tabs">
+      <button class="${sigmaTab==='chat'?'on':''}" onclick="setSigmaTab('chat')">💬 محادثة</button>
+      <button class="${sigmaTab==='exam'?'on':''}" onclick="setSigmaTab('exam')">📝 توليد امتحان</button>
+    </div>
+    ${sigmaTab==='chat'?providerHTML:''}
+    ${body}
+  </div>`;
+}
+
+async function vAdminAiKeys(){
+  if(!A)return'<div class="mut">غير مصرح.</div>';
+  await loadAiKeys();
+  return`<div class="box"><h2>🔑 مفاتيح SIGMA AI</h2>
+  <p style="color:var(--tx-2);font-weight:600;margin-bottom:12px;line-height:1.7">أدخل مفاتيح Gemini و Grok. تُستخدم من المتصفح (يفضّل لاحقاً نقلها لـ Cloud Functions للحماية).</p>
+  <label>Gemini API Key</label>
+  <input id="aiKeyGemini" dir="ltr" value="${esc(sigmaAiKeys.gemini||'')}" placeholder="AIza...">
+  <label>Grok (xAI) API Key</label>
+  <input id="aiKeyGrok" dir="ltr" value="${esc(sigmaAiKeys.grok||'')}" placeholder="xai-...">
+  <button class="btn-glass" onclick="saveAiKeys()">حفظ المفاتيح</button>
+  </div>
+  <div class="box"><h2>📊 امتحانات AI الأخيرة</h2>
+  <div id="aiExamsList"><div class="mut">جاري التحميل...</div></div>
+  </div>`;
+}
+async function saveAiKeys(){
+  if(!A)return;
+  const gemini=($('#aiKeyGemini')?.value||'').trim();
+  const grok=($('#aiKeyGrok')?.value||'').trim();
+  try{
+    await set(R('settings/aiKeys'),{gemini,grok,updatedAt:Date.now()});
+    sigmaAiKeys={gemini,grok};
+    toast('✅ تم حفظ المفاتيح');
+  }catch(e){toast('تعذر الحفظ')}
+}
+async function loadAdminAiExams(){
+  const box=document.getElementById('aiExamsList');
+  if(!box)return;
+  try{
+    const data=await G('aiExams')||{};
+    const rows=Object.entries(data).map(([id,e])=>({id,...e})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,50);
+    if(!rows.length){box.innerHTML='<div class="mut">لا امتحانات AI بعد.</div>';return}
+    box.innerHTML=rows.map(e=>`<div class="row"><div><b>${esc(e.title||'امتحان AI')}</b><small>${esc(e.studentName||'')} · ${esc(e.subject||'')} · ${esc(e.grade||'')} · ${(e.questions||[]).length} سؤال · ${fd(e.createdAt)}</small></div></div>`).join('');
+  }catch(e){box.innerHTML='<div class="err-box">تعذر التحميل</div>'}
+}
+
+Object.assign(window,{go,out,memoryFlip,wordPick,wordUndo,wordCheck,tfPlusAnswer,ngTickSpeed,setSigmaTab,setSigmaProvider,exitSigmaAI,sigmaSendChat,sigmaGenerateExam,saveAiKeys,loadAdminAiExams,vSigmaAI,applyApprovedPassword,deleteActivityLog,clearAllActivityLog,vNewGame,ngEqCheck,ngEqStep,ngGaugeCheck,ngGaugeSet,ngClassify,ngPickPool,ngAnswer,approveUser,rejectUser,vAdminPending,inst,redeem,addT,delT,setB,addV,moreCodes,delV,cp,copyFree,toggleVid,exportPDF,exportCodesPDF,toggleTheme,unban,keepBan,saveEditT,saveEditV,togglePlay,seekRel,toggleMute,toggleFullscreen,replayYT,addLib,delLib,saveEditLib,openNoti,closeNoti,syncGradeOptions,syncEditGradeOptions,openLibraryItem,sendAdminNotification,clearAllNotifications,registerPhone,loginPhone,switchPhoneMode,sendSupportTicket,setSupportStatus,deleteSupportTicket,reopenStudentExam,replySupportTicket,updateProfilePhoto,toggleSupervisor,delUser,addNews,delNews,previewNewsImage,filterStudents,delNoti,clearAllMyNotis,enableNotifications,requestPasswordChange,setStatsFilter,filterTeacherVideos,toggleFav,addQuestion,onQTypeChange,createExam,toggleExamDisabled,delExam,quickEditExam,recordAnswer,submitExam,confirmExitExam,setGrade,saveStudentGrade,banStudent,unbanStudent,outBan,toggleStudentMenu,delCode,resetStudentProgress,openGame,openLabHub,openLab,openFree,gameBack,labBack,labPick,labUndo,labClear,labTool,labRun,labNext,freePick,freeTool,freeRun,freeReset,rushStart,rushAnswer,builderStart,builderAdd,builderUndo,builderReset,breakerStart,breakerPick,scaleStart,scaleStep,scaleCheck,reactStart,reactAnswer,raceStart,raceAnswer,crosswordStart,crosswordInput,crosswordSubmit,wheelStart,wheelSpin,wheelAnswer,guessStart,guessReveal,guessAnswer,sniperStart,sniperShoot,balanceStart,balanceSetCoef,balanceSetCoefActive,balancePromptCoef,balanceCheck,balanceNext,reloadStudents,vGames,toggleLab,removeFromLeaderboard,cycleQuality,cycleNativeQuality,toggleAccessType,savePlatformMessage,deletePlatformMessage,dismissPlatformMessage,startEditNews,cancelEditNews,saveEditedNews,votePoll,editPollForNews,deletePoll,showNewsViewers,startEditNoti,cancelEditNoti,saveEditedNoti,loadAllNotificationsForAdmin,delNotiAdmin,handleGlobalSearch,goToQuestion,selectExamOption,selectExamText,nextExamQuestion,prevExamQuestion,toggleExamFlag,launchConfetti,showExamRules,toggleFocusMode,saveGradeGate,approvePasswordChange,rejectPasswordChange,onNotiTargetChange,filterLabPlayers,reloadLabPlayers,createPromise,completePromise,failPromise,createLiveChallenge,startLiveChallenge,endLiveChallenge,deleteLiveChallenge,answerLiveChallenge,openExamSimulation,vFeaturesHub,vKnowledgeMap,vTimeline,vPromises,vLiveChallengeStudent,vLiveChallengeResults,vAdminLiveChallenge});
 window.__bootAfterUnban=async function(){try{showingBan=false;if(U){if(!A&&!IS_SUPERVISOR){const phoneKey=normPhone(myPhone||'');const pb=phoneKey?await G('bansByPhone/'+phoneKey):null;const b=await G('bans/'+U.uid);if(pb){renderBanned(pb);return}if(b){renderBanned(b);return}}render(true);renderGradeGate()}else{render(true);renderGradeGate()}hideOverlay()}catch(e){try{render(true);renderGradeGate()}catch(_){}}};
 window.addEventListener('error',e=>{try{console.warn('Global error:',e.message)}catch(_){}});
 window.addEventListener('unhandledrejection',e=>{try{console.warn('Unhandled rejection:',e.reason)}catch(_){}});
