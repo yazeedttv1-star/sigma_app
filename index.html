@@ -2116,25 +2116,25 @@ function openGame(key){
       return {...q,opts:sh.map(x=>x.o),c:sh.findIndex(x=>x.i===q.c)};
     });
   };
-  if(key==='steps'){const d=userShuffle(STEPS_DATA,1)[0];ngState.data=d;ngState.pool=shuffle([...d.steps.map((s,i)=>({s,i}))]);ngState.order=[];}
-  else if(key==='toolpick'){ngState.qs=shuffleQs(TOOL_DATA,8);}
-  else if(key==='eqmatch'){ngState.data=userShuffle(EQ_MATCH,3)[0];ngState.coefs=ngState.data.coef.map(()=>1);}
-  else if(key==='tfquick'){ngState.qs=userShuffle(TF_QUICK,4).slice(0,12);ngState.timeLeft=5;ngTick();}
-  else if(key==='fillblank'){ngState.qs=shuffleQs(FILL_DATA,8);}
-  else if(key==='conceptmap'){const d=userShuffle(CONCEPT_DATA,6)[0];ngState.data=d;ngState.pool=shuffle([...d.items.map((s,i)=>({s,i}))]);ngState.order=[];}
-  else if(key==='gauge'){ngState.qs=userShuffle(GAUGE_DATA,7).slice(0,5);ngState.val=ngState.qs[0].answer;}
-  else if(key==='classify'){ngState.data=userShuffle(CLASSIFY_DATA,8)[0];ngState.groups={};ngState.data.groups.forEach(g=>ngState.groups[g]=[]);ngState.pool=shuffle([...ngState.data.items]);}
-  else if(key==='foodchain'){const d=userShuffle(FOOD_DATA,9)[0];ngState.data=d;ngState.pool=shuffle(d.chain.map((s,i)=>({s,i})));ngState.order=[];}
-  else if(key==='minilab'){ngState.qs=shuffleQs(MINILAB_DATA,6);}
-  else if(key==='memory'){
+  if(engine==='steps'){const d=userShuffle(STEPS_DATA,1)[0];ngState.data=d;ngState.pool=shuffle([...d.steps.map((s,i)=>({s,i}))]);ngState.order=[];}
+  else if(engine==='toolpick'){ngState.qs=shuffleQs(TOOL_DATA,8);}
+  else if(engine==='eqmatch'){ngState.data=userShuffle(EQ_MATCH,3)[0];ngState.coefs=ngState.data.coef.map(()=>1);}
+  else if(engine==='tfquick'){ngState.qs=userShuffle(TF_QUICK,4).slice(0,12);ngState.timeLeft=5;ngTick();}
+  else if(engine==='fillblank'){ngState.qs=shuffleQs(FILL_DATA,8);}
+  else if(engine==='conceptmap'){const d=userShuffle(CONCEPT_DATA,6)[0];ngState.data=d;ngState.pool=shuffle([...d.items.map((s,i)=>({s,i}))]);ngState.order=[];}
+  else if(engine==='gauge'){ngState.qs=userShuffle(GAUGE_DATA,7).slice(0,5);ngState.val=ngState.qs[0].answer;}
+  else if(engine==='classify'){ngState.data=userShuffle(CLASSIFY_DATA,8)[0];ngState.groups={};ngState.data.groups.forEach(g=>ngState.groups[g]=[]);ngState.pool=shuffle([...ngState.data.items]);}
+  else if(engine==='foodchain'){const d=userShuffle(FOOD_DATA,9)[0];ngState.data=d;ngState.pool=shuffle(d.chain.map((s,i)=>({s,i})));ngState.order=[];}
+  else if(engine==='minilab'){ngState.qs=shuffleQs(MINILAB_DATA,6);}
+  else if(engine==='memory'){
     const pairs=userShuffle(MEMORY_PAIRS,Date.now()%99).slice(0,6);
     const cards=[];
     pairs.forEach((p,i)=>{cards.push({id:i,side:'a',text:p.a,pair:i,flipped:false,matched:false});cards.push({id:i+100,side:'b',text:p.b,pair:i,flipped:false,matched:false});});
     ngState.cards=shuffle(cards);ngState.first=null;ngState.lock=false;ngState.moves=0;
   }
-  else if(key==='speedmatch'){ngState.qs=userShuffle(SPEED_MATCH,Date.now()%77).slice(0,8);ngState.timeLeft=8;ngTickSpeed();}
-  else if(key==='truefalseplus'){ngState.qs=userShuffle(TF_PLUS,Date.now()%55).slice(0,10);ngState.picked=null;}
-  else if(key==='wordbuild'){ngState.qs=userShuffle(WORD_BUILD,Date.now()%33).slice(0,5);ngState.built=[];ngState.used=[];}
+  else if(engine==='speedmatch'){ngState.qs=userShuffle(SPEED_MATCH,Date.now()%77).slice(0,8);ngState.timeLeft=8;ngTickSpeed();}
+  else if(engine==='truefalseplus'){ngState.qs=userShuffle(TF_PLUS,Date.now()%55).slice(0,10);ngState.picked=null;}
+  else if(engine==='wordbuild'){ngState.qs=userShuffle(WORD_BUILD,Date.now()%33).slice(0,5);ngState.built=[];ngState.used=[];}
   go('games','',key);
   logActivity('game_play','لعب: '+card.n);
 }
