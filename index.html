@@ -981,6 +981,10 @@ html.dark .sigma-attach-menu{background:rgba(30,30,50,.85)}
 .theme-wrap{border-radius:18px;padding:10px;margin-top:6px}
 .theme-wrap.theme_space{background:linear-gradient(160deg,#0f172a,#312e81)}
 .theme-wrap.theme_ocean{background:linear-gradient(160deg,#083344,#0e7490)}
+.frame-frame_spin{outline:3px solid #f43f5e;outline-offset:2px;border-radius:50%;animation:sgPulse 1.6s infinite}
+@keyframes sgPulse{0%{outline-color:#f43f5e}50%{outline-color:#3b82f6}100%{outline-color:#f43f5e}}
+.frame-frame_ring{outline:4px double #f59e0b;outline-offset:2px;border-radius:50%}
+.top-bar.home-bg{background:linear-gradient(135deg,#fbcfe8,#c4b5fd)!important}
 </style>
 </head>
 <body>
@@ -1228,7 +1232,19 @@ const GAME_REWARDS=[
 {id:'theme_space',name:'خلفية الفضاء',icon:'🌌',cost:160,desc:'خلفية فضائية لشاشة الألعاب',type:'theme',label:''},
 {id:'theme_ocean',name:'خلفية المحيط',icon:'🌊',cost:140,desc:'خلفية زرقاء لشاشة الألعاب',type:'theme',label:''},
 {id:'badge_fire',name:'شارة اللهيب',icon:'🔥',cost:130,desc:'تظهر بجانب اسمك',type:'badge',label:''},
-{id:'badge_gold',name:'شارة ذهبية',icon:'🏅',cost:220,desc:'تظهر بجانب اسمك',type:'badge',label:''}];
+{id:'badge_gold',name:'شارة ذهبية',icon:'🏅',cost:220,desc:'تظهر بجانب اسمك',type:'badge',label:''},
+{id:'name_color',name:'لون الاسم المميز',icon:'🎨',cost:120,desc:'يلوّن اسمك في الصفحة الرئيسية',type:'namecolor',label:''},
+{id:'emoji_cool',name:'إيموجي مخصص',icon:'😎',cost:60,desc:'يظهر بجانب اسمك',type:'emoji',label:'😎'},
+{id:'grade_tag',name:'ملصق الصف',icon:'🏷️',cost:90,desc:'يظهر صفك بجانب اسمك',type:'gradeTag',label:''},
+{id:'frame_spin',name:'إطار متحرك',icon:'🎞️',cost:260,desc:'إطار نابض حول صورتك',type:'frame',label:''},
+{id:'frame_ring',name:'طوق الإتقان',icon:'🏵️',cost:170,desc:'طوق ذهبي مزدوج حول صورتك',type:'frame',label:''},
+{id:'home_bg',name:'خلفية الصفحة الرئيسية',icon:'🌅',cost:150,desc:'يغيّر خلفية البار الترحيبي',type:'homeBg',label:''},
+{id:'title_engineer',name:'قبعة المهندس',icon:'👷',cost:200,desc:'لقب يظهر تحت اسمك',type:'title',label:'🎩 المهندس'},
+{id:'badge_stamp',name:'ختم الإنجاز',icon:'📮',cost:110,desc:'يظهر بجانب اسمك',type:'badge',label:''},
+{id:'badge_curious',name:'شارة الفضول',icon:'🔎',cost:100,desc:'يظهر بجانب اسمك',type:'badge',label:''},
+{id:'sound_win',name:'صوت الانتصار',icon:'🔊',cost:140,desc:'نغمة عند إكمال أي لعبة (مفعّل تلقائياً)',type:'sound',label:''},
+{id:'sound_buy',name:'نغمة التهنئة',icon:'🎶',cost:80,desc:'نغمة عند فتح أي عنصر (مفعّل تلقائياً)',type:'sound',label:''},
+{id:'fx_fireworks',name:'الألعاب النارية',icon:'🎆',cost:250,desc:'احتفال عند تحقيق 100 نقطة أو أكثر في لعبة (مفعّل تلقائياً)',type:'fx',label:''}];
 const gameSeasonId=()=>new Date().toISOString().slice(0,7);
 async function sigmaDailyStreak(){
   if(!U||A||IS_SUPERVISOR)return;
@@ -1257,6 +1273,16 @@ function streakBar(){
   const s=Number(window.sigmaGameProfile?.streak)||0;
   const pts=balanceOf(window.sigmaArcadeMe||{});return `<div class="streak-bar" style="${streakPalette(s)}">🔥 سلسلتك اليومية: ${s} ${s===1?'يوم':'أيام'} متتالية · ⭐ نقاطك: ${pts}</div>`;
 }
+function equippedItem(type){const id=(window.sigmaGameProfile?.equipped||{})[type];return GAME_REWARDS.find(x=>x.id===id)||null}
+function nameStyle(){return equippedItem('namecolor')?' style="color:#7c3aed"':''}
+function profileEmojiHTML(){const r=equippedItem('emoji');return r?` <span>${esc(r.label)}</span>`:''}
+function profileGradeHTML(){const r=equippedItem('gradeTag');return r&&userGrade?` <span class="chip" style="font-size:11px">${esc(userGrade)}</span>`:''}
+function homeBgClass(){return equippedItem('homeBg')?'home-bg':''}
+function playTone(freqs){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ctx=new AC();freqs.forEach((f,i)=>{const t=ctx.currentTime+i*0.15;const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(0.2,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.14);o.start(t);o.stop(t+0.15)})}catch(e){}}
+function celebrate(score,inv){
+  if(inv.sound_win)playTone([523,659,784]);
+  if(inv.fx_fireworks&&score>=100&&typeof launchConfetti==='function')launchConfetti();
+}
 function avatarFrameClass(){const f=(window.sigmaGameProfile?.equipped||{}).frame;return f?'frame-'+f:''}
 function profileBadgeHTML(){const b=(window.sigmaGameProfile?.equipped||{}).badge;const r=GAME_REWARDS.find(x=>x.id===b);return r?` <span class="profile-badge" title="${esc(r.name)}">${r.icon}</span>`:''}
 function profileTitleHTML(){const t=(window.sigmaGameProfile?.equipped||{}).title;const r=GAME_REWARDS.find(x=>x.id===t);return r?`<div class="profile-title">${esc(r.label)}</div>`:''}
@@ -1284,10 +1310,9 @@ async function adminSetPoints(uid){
   if(raw===''||!Number.isFinite(t)||t<0)return toast('أدخل رقماً صحيحاً');
   try{
     const cur=(await G('arcade/'+uid))||{};
-    const sum=Object.values(cur.best||{}).reduce((s,v)=>s+(Number(v)||0),0);
-    const adj=t-sum+(Number(cur.spent)||0);
+    const adj=t-earnedOf(cur)+(Number(cur.spent)||0);
     const name=cur.name||adminUsersList?.[uid]?.name||adminUsersList?.[uid]?.phone||'طالب';
-    await update(R('arcade/'+uid),{adj,points:t,uid,name});
+    await update(R('arcade/'+uid),{adj,earned:earnedOf(cur),points:t,uid,name});
     arcadeData={...arcadeData,[uid]:{...cur,adj,points:t,uid,name}};
     toast('✅ تم تحديث سكور الطالب');
     render(true);
@@ -1329,6 +1354,7 @@ async function buyGameReward(id){
     if(bal<item.cost)return toast('نقاطك غير كافية لهذه المكافأة');
     await update(R('arcade/'+U.uid),{spent:(Number(cur.spent)||0)+item.cost,points:bal-item.cost});
     await update(R('gaming/profiles/'+U.uid),{inventory:{...owned,[id]:true}});
+    if({...owned,[id]:true}.sound_buy)playTone([660,880]);
     toast('🎉 تم فتح المكافأة، اضغط «تجهيز» لتفعيلها');
   }catch(e){console.warn('buyGameReward failed',e)}
 }
@@ -1706,7 +1732,7 @@ async function doLogin(){const phone=normPhone($('#login-phone')?.value||'');con
 function render(force=false){const a=ensureApp();if(!force&&examRenderLock)return;if(force)examRenderLock=false;const seq=++renderSeq;if(!U){a.innerHTML=vAuth();return}const views={home:vHome,teacher:vTeacher,code:vCode,watch:vWatch,admin:vAdmin,vid:vVid,edit:vEdit,settings:vSettings,library:vLibrary,editLib:vEditLib,students:vAdminStudents,news:vNews,studentProfile:vStudentProfile,myCodes:vMyCodes,myFavs:vMyFavs,myStats:vMyStats,settingsGrade:vSettingsGrade,settingsAI:vSettingsAI,settingsPass:vSettingsPass,settingsSupport:vSettingsSupport,exams:vExams,exam:vExamDetail,takeExam:vTakeExam,examResult:vExamResult,games:vGames,features:vFeaturesHub,knowledgeMap:vKnowledgeMap,timeline:vTimeline,promises:vPromises,liveChallenge:vLiveChallengeStudent,liveChallengeResults:vLiveChallengeResults,sigmaAI:vSigmaAI};const fn=views[S.v]||vHome;let res;try{res=fn()}catch(e){a.innerHTML=shell(`<div class="mut">حدث خطأ: ${esc(e.message)}</div>`);afterRender();return}if(res&&typeof res.then==='function'){a.innerHTML=shell('<div class="mut">جارٍ التحميل…</div>');res.then(html=>{if(seq!==renderSeq)return;a.innerHTML=shell(html??'');afterRender()}).catch(e=>{if(seq!==renderSeq)return;a.innerHTML=shell(`<div class="mut">خطأ: ${esc(e.message)}</div>`);afterRender()});return}a.innerHTML=shell(res??'');afterRender()}
 function afterRender(){refreshNotifications();if(S.v==='watch'){pendingEmbedSnapshot=pendingEmbed;initPlayer()}else destroyPlayer();if(S.v==='sigmaAI'){const box=document.getElementById('sigmaChatBox');if(box)box.scrollTop=box.scrollHeight;document.body.classList.add('sigma-ai-open')}else document.body.classList.remove('sigma-ai-open')}
 function renderTopbar(){const slot=document.getElementById('topbar-slot');if(slot){slot.innerHTML=topBarHTML();refreshNotifications()}else render()}
-function topBarHTML(){if(!U)return'';const firstName=(U.displayName||'الطالب').split(' ')[0];const isDark=document.documentElement.classList.contains('dark');const avatar=myPhoto||U.photoURL||avatarOf(U.displayName);const avatarAlt='صورة الملف الشخصي لـ '+(U.displayName||'الطالب');return`<header class="top-bar" role="banner"><div class="welcome"><h1>منصة سيجما التعليمية — أهلاً، ${esc(firstName)}${profileBadgeHTML()}</h1><p>دروس فيديو · امتحانات إلكترونية · مختبرات تفاعلية</p>${profileTitleHTML()}${streakChip()}<div class="actions" role="toolbar" aria-label="إجراءات سريعة">${ip?`<button class="action-btn icon-only" type="button" onclick="inst()" title="تثبيت التطبيق" aria-label="تثبيت التطبيق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg></button>`:''}<button class="action-btn icon-only" type="button" onclick="openNoti()" title="الإشعارات" aria-label="فتح الإشعارات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="notiBadge" class="badge-dot" style="display:none"></span></button><button class="action-btn icon-only" type="button" onclick="toggleTheme()" title="${isDark?'الوضع النهاري':'الوضع الليلي'}" aria-label="${isDark?'تفعيل الوضع النهاري':'تفعيل الوضع الليلي'}"><svg viewBox="0 0 24 24" aria-hidden="true">${isDark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>':'<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>'}</svg></button></div></div><div class="user-area"><img src="${esc(avatar)}" alt="${esc(avatarAlt)}" width="56" height="56" class="avatar-lg ${avatarFrameClass()}" decoding="async" fetchpriority="high" onclick="go('settings')" title="الإعدادات"></div></header>`}
+function topBarHTML(){if(!U)return'';const firstName=(U.displayName||'الطالب').split(' ')[0];const isDark=document.documentElement.classList.contains('dark');const avatar=myPhoto||U.photoURL||avatarOf(U.displayName);const avatarAlt='صورة الملف الشخصي لـ '+(U.displayName||'الطالب');return`<header class="top-bar ${homeBgClass()}" role="banner"><div class="welcome"><h1>منصة سيجما التعليمية — أهلاً، <span${nameStyle()}>${esc(firstName)}</span>${profileEmojiHTML()}${profileGradeHTML()}${profileBadgeHTML()}</h1><p>دروس فيديو · امتحانات إلكترونية · مختبرات تفاعلية</p>${profileTitleHTML()}${streakChip()}<div class="actions" role="toolbar" aria-label="إجراءات سريعة">${ip?`<button class="action-btn icon-only" type="button" onclick="inst()" title="تثبيت التطبيق" aria-label="تثبيت التطبيق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg></button>`:''}<button class="action-btn icon-only" type="button" onclick="openNoti()" title="الإشعارات" aria-label="فتح الإشعارات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="notiBadge" class="badge-dot" style="display:none"></span></button><button class="action-btn icon-only" type="button" onclick="toggleTheme()" title="${isDark?'الوضع النهاري':'الوضع الليلي'}" aria-label="${isDark?'تفعيل الوضع النهاري':'تفعيل الوضع الليلي'}"><svg viewBox="0 0 24 24" aria-hidden="true">${isDark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>':'<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>'}</svg></button></div></div><div class="user-area"><img src="${esc(avatar)}" alt="${esc(avatarAlt)}" width="56" height="56" class="avatar-lg ${avatarFrameClass()}" decoding="async" fetchpriority="high" onclick="go('settings')" title="الإعدادات"></div></header>`}
 function shell(body){
   const isAI=S.v==='sigmaAI';
   document.body.classList.toggle('sigma-ai-open',isAI);
@@ -2188,11 +2214,12 @@ function arcadeBoard(){
   if(!rows.length)return'<div class="box"><h3 class="game-sub">🏆 لوحة المتصدرين</h3><div class="mut">لا نقاط بعد — العب الآن!</div></div>';
   return`<div class="box"><h3 class="game-sub">🏆 لوحة المتصدرين</h3><ol class="leader">${rows.map((r,i)=>`<li><span>${i<3?['🥇','🥈','🥉'][i]:'#'+(i+1)} ${esc(r.name)}</span><b>${r.points}</b></li>`).join('')}</ol></div>`;
 }
-function balanceOf(d){
+function earnedOf(d){
+  if(d&&d.earned!=null)return Number(d.earned)||0;
   const best=(d&&d.best)||{};
-  const sum=Object.values(best).reduce((s,v)=>s+(Number(v)||0),0);
-  return Math.max(0,sum+(Number(d&&d.adj)||0)-(Number(d&&d.spent)||0));
+  return Object.values(best).reduce((s,v)=>s+(Number(v)||0),0);
 }
+function balanceOf(d){return Math.max(0,earnedOf(d)+(Number(d&&d.adj)||0)-(Number(d&&d.spent)||0))}
 async function saveArcade(game,score){
   if(!U||!canPlayNow())return;
   if(ngState?.cardKey)game=ngState.cardKey;
@@ -2203,8 +2230,11 @@ async function saveArcade(game,score){
     const best={...(remote.best||{})};
     best[game]=Math.max(Number(best[game])||0,score);
     const adj=Number(remote.adj)||0,spent=Number(remote.spent)||0;
+    const earnedPool=earnedOf(remote)+score;
     const studentName=(U.displayName||'').trim()||myPhone||('طالب '+U.uid.slice(0,6));
-    await set(R('arcade/'+U.uid),{name:studentName,best,adj,spent,points:balanceOf({best,adj,spent}),lastPlayed:Date.now(),uid:U.uid,grade:userGrade||''});
+    const rec={name:studentName,best,earned:earnedPool,adj,spent,lastPlayed:Date.now(),uid:U.uid,grade:userGrade||''};
+    rec.points=balanceOf(rec);
+    await set(R('arcade/'+U.uid),rec);
     const profile=(await G('gaming/profiles/'+U.uid).catch(()=>null))||{};
     const lastDay=profile.lastDay||'';
     const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
@@ -2216,6 +2246,7 @@ async function saveArcade(game,score){
     const earned=GAME_BADGES.filter(b=>b.test({games,best:bestScore,streak})).map(b=>b.id);
     await set(R('gaming/profiles/'+U.uid),{xp,cp,games,best:bestScore,streak,lastDay:today,level:gameLevel(xp),badges:{...(profile.badges||{}),...Object.fromEntries(earned.map(id=>[id,true]))},inventory:profile.inventory||{},equipped:profile.equipped||{},updatedAt:Date.now()});
     await set(R('gaming/seasons/'+gameSeasonId()+'/entries/'+U.uid),{uid:U.uid,name:studentName,grade:userGrade||'',cp,updatedAt:Date.now()});
+    celebrate(score,profile.inventory||{});
     try{await update(R('users/'+U.uid),{name:studentName})}catch(_e){}
   }catch(e){console.warn('saveArcade failed',e)}
 }
@@ -2541,7 +2572,7 @@ function vGamesHub(){
   const shopItems=GAME_REWARDS.map(r=>{
     const has=!!owned[r.id], on=eq[r.type]===r.id;
     const preview=`<span class="gc-icon ${r.type==='frame'?'frame-'+r.id:''}">${r.icon}</span>`;
-    const action=!has?`<button onclick="buyGameReward('${r.id}')">فتح مقابل ${r.cost} نقطة</button>`:`<button class="${on?'d':'s'}" onclick="equipGameReward('${r.id}')">${on?'إلغاء التجهيز':'تجهيز'}</button>`;
+    const action=!has?`<button onclick="buyGameReward('${r.id}')">فتح مقابل ${r.cost} نقطة</button>`:(r.type==='sound'||r.type==='fx')?'<span class="gc-meta">✓ مفعّل</span>':`<button class="${on?'d':'s'}" onclick="equipGameReward('${r.id}')">${on?'إلغاء التجهيز':'تجهيز'}</button>`;
     return `<div class="game-card">${preview}<b class="gc-name">${esc(r.name)}</b><span class="gc-desc">${esc(r.desc)}</span>${has?'<span class="gc-meta">✓ مملوك</span>':''}${action}</div>`;
   }).join('');
   const shopPanel=`<div class="box" style="margin:14px 0"><h3 class="game-sub">🛍️ متجر سيجما</h3><p class="mut">رصيد نقاطك: <b>${pts} نقطة</b> — النقاط التي جمعتها من الألعاب تُنفق هنا، والمشتريات تظهر فعلاً على حسابك.</p><div class="game-grid">${shopItems}</div></div>`;
@@ -2788,7 +2819,7 @@ async function answerLiveChallenge(id,idx){
   try{
     await set(R('liveChallenges/'+id+'/answers/'+U.uid),ans);
     pushTimeline('live_challenge',(correct?'فاز في':'شارك في')+' تحدي: '+(c.title||''));
-    if(correct){try{const cur=window.sigmaArcadeMe||{best:{},points:0,name:U.displayName||''};const next={...cur,name:U.displayName||cur.name||'طالب',points:(cur.points||0)+15,best:{...(cur.best||{}),live:((cur.best||{}).live||0)+15},lastPlayed:Date.now()};arcadeData={...arcadeData,[U.uid]:next};await set(R('arcade/'+U.uid),next)}catch(e){}}
+    if(correct){try{const cur=window.sigmaArcadeMe||{best:{},points:0,name:U.displayName||''};const next={...cur,name:U.displayName||cur.name||'طالب',earned:earnedOf(cur)+15,points:balanceOf({...cur,earned:earnedOf(cur)+15}),best:{...(cur.best||{}),live:((cur.best||{}).live||0)+15},lastPlayed:Date.now()};arcadeData={...arcadeData,[U.uid]:next};await set(R('arcade/'+U.uid),next)}catch(e){}}
     toast(correct?'✅ صحيح +15 نقطة':'❌ خطأ');
     go('liveChallenge');
   }catch(e){toast('تعذر')}
