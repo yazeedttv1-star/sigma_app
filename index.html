@@ -973,6 +973,14 @@ html.dark .sigma-attach-menu{background:rgba(30,30,50,.85)}
 .ai-msg{padding:8px 10px;border-radius:10px;margin:8px 0;line-height:1.7;font-size:13px;font-weight:600}
 .ai-msg.u{background:var(--brand-50)}
 .ai-msg.b{background:var(--surface)}
+.frame-frame_blue{outline:3px solid #3b82f6;outline-offset:2px;border-radius:50%}
+.frame-frame_gold{outline:3px solid #f59e0b;outline-offset:2px;border-radius:50%;box-shadow:0 0 12px rgba(245,158,11,.6)}
+.frame-frame_neon{outline:3px solid #d946ef;outline-offset:2px;border-radius:50%;box-shadow:0 0 14px #d946ef}
+.profile-title{font-size:12px;font-weight:900;opacity:.95;margin-top:2px}
+.profile-badge{font-size:16px;margin-inline-start:6px}
+.theme-wrap{border-radius:18px;padding:10px;margin-top:6px}
+.theme-wrap.theme_space{background:linear-gradient(160deg,#0f172a,#312e81)}
+.theme-wrap.theme_ocean{background:linear-gradient(160deg,#083344,#0e7490)}
 </style>
 </head>
 <body>
@@ -1122,7 +1130,7 @@ let activityLog={},activityLogUnsub=null;
 let messageViewers={},messageViewersUnsub=null;
 let allPollVotes={},pollVotesUnsubs=[];
 let adminNewsViewers={},adminNewsViewersUnsubs=[];
-const LAB_KEYS=[['lab','المختبر الافتراضي'],['free','طلع الكيميائي اللي جواك'],['tower','برج الأبطال'],['detective','المحقق العلمي'],['sigmarace','سباق سيجما'],['treasure','كنز سيجما'],['knowledgeguard','حارس المعرفة'],['labescape','اهرب من المختبر'],['wheelchallenge','عجلة العباقرة'],['arena','ساحة الأبطال'],['engineer','مهندس سيجما'],['planettrip','رحلة الكواكب'],['scienceboss','زعيم العلوم'],['password','كلمة السر']];
+const LAB_KEYS=[['lab','المختبر الافتراضي'],['free','طلع الكيميائي اللي جواك'],['tower','برج الأبطال'],['detective','المحقق العلمي'],['sigmarace','سباق سيجما'],['treasure','كنز سيجما'],['knowledgeguard','حارس المعرفة'],['labescape','اهرب من المختبر'],['wheelchallenge','عجلة العباقرة'],['arena','ساحة الأبطال'],['engineer','مهندس سيجما'],['planettrip','رحلة الكواكب'],['scienceboss','زعيم العلوم'],['password','كلمة السر'],['cellquiz','أسرار الخلية'],['circuitquiz','دائرة الكهرباء'],['forcequiz','القوة والحركة'],['plantquiz','عالم النباتات'],['formulaquiz','رموز الكيمياء'],['unitquiz','وحدات القياس']];
 const isLabOn=k=>labEnabled?.[k]!==false;
 const LAB_EXPERIMENTS={chemistry:[{elements:['mg'],tool:'flame',formula:'2Mg + O₂ → 2MgO',result:'ضوء أبيض ساطع + مسحوق أبيض (أكسيد المغنيسيوم)',desc:'احتراق شريط المغنيسيوم في الهواء',scenario:'جرب احتراق المغنيسيوم في الهواء'},{elements:['na'],tool:'flame',formula:'4Na + O₂ → 2Na₂O',result:'لهب أصفر + مسحوق أبيض (أكسيد الصوديوم)',desc:'احتراق الصوديوم في الهواء',scenario:'جرب احتراق الصوديوم'},{elements:['s'],tool:'flame',formula:'S + O₂ → SO₂',result:'لهب أزرق + غاز ثاني أكسيد الكبريت',desc:'احتراق الكبريت في الهواء',scenario:'جرب احتراق الكبريت'},{elements:['c'],tool:'flame',formula:'C + O₂ → CO₂',result:'لهب أحمر + غاز ثاني أكسيد الكربون',desc:'احتراق الكربون في الهواء',scenario:'جرب احتراق الكربون'},{elements:['cu'],tool:'flame',formula:'2Cu + O₂ → 2CuO',result:'طبقة سوداء على سطح النحاس (أكسيد النحاس)',desc:'احتراق النحاس في الهواء',scenario:'جرب احتراق النحاس'},{elements:['ca'],tool:'flame',formula:'2Ca + O₂ → 2CaO',result:'لهب أحمر برتقالي + مسحوق أبيض (أكسيد الكالسيوم)',desc:'احتراق الكالسيوم في الهواء',scenario:'جرب احتراق الكالسيوم'},{elements:['fe'],tool:'water',formula:'4Fe + 3O₂ + H₂O → 2Fe₂O₃·H₂O',result:'طبقة بنية (صدأ الحديد)',desc:'صدأ الحديد في وجود الهواء والماء',scenario:'اترك الحديد في الماء والهواء'},{elements:['zn','hcl'],tool:'mix',formula:'Zn + 2HCl → ZnCl₂ + H₂',result:'فقاعات غاز الهيدروجين + كلوريد الزنك',desc:'تفاعل الزنك مع حمض الهيدروكلوريك',scenario:'أضف الزنك إلى حمض HCl'},{elements:['h','o'],tool:'spark',formula:'2H₂ + O₂ → 2H₂O',result:'انفجار خفيف + ماء',desc:'احتراق الهيدروجين في الأكسجين',scenario:'أضف شرارة لخليط الهيدروجين والأكسجين'},{elements:['n','h'],tool:'heat',formula:'N₂ + 3H₂ → 2NH₃',result:'غاز الأمونيا (رائحة نفاذة)',desc:'تحضير الأمونيا بضغط وحرارة',scenario:'اضغط الهيدروجين والنيتروجين'}],physics:[{elements:['battery','lamp','wire'],tool:'connect',formula:'دائرة كهربائية بسيطة',result:'يضيء المصباح!',desc:'توصيل البطارية بالمصباح بالسلك',scenario:'صلح الدائرة الكهربائية'},{elements:['battery','lamp','wire','wire'],tool:'connect',formula:'توصيل على التوازي',result:'المصباحان يضيئان بنفس السطوع',desc:'توصيل مصباحين على التوازي',scenario:'صلح دائرة على التوازي'},{elements:['magnet','wire','battery'],tool:'connect',formula:'مغناطيس كهربائي',result:'مجال مغناطيسي حول السلك',desc:'صناعة مغناطيس كهربائي',scenario:'اصنع مغناطيساً كهربائياً'},{elements:['mirror','light'],tool:'reflect',formula:'انعكاس الضوء',result:'الضوء يرتد بنفس الزاوية',desc:'قانون الانعكاس',scenario:'جرب انعكاس الضوء على المرآة'},{elements:['battery','lamp'],tool:'connect',formula:'تحويل الطاقة',result:'طاقة كيميائية → كهربائية → ضوئية',desc:'تحولات الطاقة في الدائرة',scenario:'تتبع تحولات الطاقة'}],biology:[{elements:['pea_purple','pea_white'],tool:'cross',formula:'A × a → Aa',result:'نباتات بنفسجية (صفة سائدة)',desc:'قانون مندل الأول',scenario:'ازرع بذور مندل'},{elements:['adrenaline'],tool:'inject',formula:'هرمون الأدرينالين',result:'زيادة سرعة ضربات القلب + اتساع حدقة العين',desc:'تأثير هرمون الأدرينالين',scenario:'جرب تأثير الأدرينالين'},{elements:['neuron','stimulus'],tool:'trigger',formula:'الجهاز العصبي',result:'استجابة سريعة للفعل المنعكس',desc:'رد الفعل المنعكس',scenario:'اثبت أن رد الفعل لا إرادي'},{elements:['flower','bee'],tool:'pollinate',formula:'التلقيح',result:'تكوين بذور جديدة',desc:'التلقيح في النبات',scenario:'ساعد النحلة في التلقيح'},{elements:['dna','rna'],tool:'transcribe',formula:'DNA → RNA → بروتين',result:'تصنيع بروتين جديد',desc:'عملية الترجمة الوراثية',scenario:'جرب نسخ DNA'}]};
 const LAB_ELEMENT_LABELS={h:'H₂',o:'O₂',na:'Na',cl:'Cl₂',c:'C',fe:'Fe',mg:'Mg',zn:'Zn',cu:'Cu',s:'S',n:'N₂',ca:'Ca',hcl:'HCl',battery:'بطارية',lamp:'مصباح',wire:'سلك',magnet:'مغناطيس',mirror:'مرآة',light:'ضوء',pea_purple:'بذرة بنفسجية',pea_white:'بذرة بيضاء',adrenaline:'أدرينالين',neuron:'عصبون',stimulus:'مؤثر',flower:'زهرة',bee:'نحلة',dna:'DNA',rna:'RNA'};
@@ -1144,12 +1152,83 @@ const GAME_CARDS=[
 {k:'engineer',engine:'eqmatch',i:'⚙️',n:'مهندس سيجما',d:'وازن المعادلات وأصلح التركيبات العلمية'},
 {k:'planettrip',engine:'foodchain',i:'🚀',n:'رحلة الكواكب',d:'أكمل سلاسل الحياة والروابط البيئية في رحلتك'},
 {k:'scienceboss',engine:'minilab',i:'👑',n:'زعيم العلوم',d:'واجه أسئلة التجارب المصغرة وتغلب على الزعيم'},
-{k:'password',engine:'wordbuild',i:'🔐',n:'كلمة السر',d:'كوّن المصطلحات العلمية لفتح المراحل السرية'}
+{k:'password',engine:'wordbuild',i:'🔐',n:'كلمة السر',d:'كوّن المصطلحات العلمية لفتح المراحل السرية'},
+{k:'cellquiz',engine:'mcq',bank:'cell',i:'🧫',n:'أسرار الخلية',d:'أسئلة سريعة عن مكونات الخلية ووظائفها'},
+{k:'circuitquiz',engine:'mcq',bank:'elec',i:'⚡',n:'دائرة الكهرباء',d:'وحدات القياس والكهرباء في أسئلة قصيرة'},
+{k:'forcequiz',engine:'mcq',bank:'force',i:'🏋️',n:'القوة والحركة',d:'قوانين القوة والشغل والطاقة'},
+{k:'plantquiz',engine:'mcq',bank:'plant',i:'🌱',n:'عالم النباتات',d:'البناء الضوئي وأجزاء النبات'},
+{k:'formulaquiz',engine:'mcq',bank:'chem',i:'🧪',n:'رموز الكيمياء',d:'تعرّف على الرموز والصيغ الكيميائية'},
+{k:'unitquiz',engine:'mcq',bank:'units',i:'📏',n:'وحدات القياس',d:'اختر الوحدة الصحيحة لكل كمية'}
 ];
+const MCQ_BANKS={
+cell:[
+{q:'وحدة بناء الكائنات الحية هي؟',opts:['الخلية','العضو','النسيج'],c:0},
+{q:'العضية المسؤولة عن إنتاج الطاقة في الخلية هي؟',opts:['الميتوكوندريا','الريبوسوم','النواة'],c:0},
+{q:'تحتوي النواة على؟',opts:['المادة الوراثية DNA','الكلوروفيل فقط','الماء فقط'],c:0},
+{q:'جدار الخلية الخارجي الصلب موجود في؟',opts:['الخلية النباتية','خلية الدم الحمراء','خلية الأعصاب'],c:0},
+{q:'البلاستيدات الخضراء تقوم بعملية؟',opts:['البناء الضوئي','الهضم فقط','التنفس فقط'],c:0},
+{q:'وظيفة خلايا الدم الحمراء الأساسية؟',opts:['نقل الأكسجين','إفراز الهرمونات','تكوين الجلد'],c:0},
+{q:'الغشاء الخلوي يتحكم في؟',opts:['مرور المواد داخل الخلية وخارجها','تخزين الطعام فقط','تكوين الأنسجة فقط'],c:0},
+{q:'الريبوسوم مسؤول عن؟',opts:['تصنيع البروتين','هضم الطعام','تخزين الطاقة'],c:0}],
+elec:[
+{q:'وحدة قياس شدة التيار الكهربي هي؟',opts:['الأمبير','الفولت','الأوم'],c:0},
+{q:'وحدة قياس فرق الجهد هي؟',opts:['الفولت','الأمبير','الواط'],c:0},
+{q:'وحدة قياس المقاومة الكهربية هي؟',opts:['الأوم','الفولت','الواط'],c:0},
+{q:'المادة الجيدة التوصيل للكهرباء هي؟',opts:['النحاس','الخشب','البلاستيك'],c:0},
+{q:'المادة العازلة للكهرباء هي؟',opts:['المطاط','النحاس','الألومنيوم'],c:0},
+{q:'الجهاز الذي يقيس شدة التيار يسمى؟',opts:['الأميتر','الفولتميتر','الترمومتر'],c:0},
+{q:'يمر التيار في الدائرة الكهربية عندما تكون الدائرة؟',opts:['مغلقة ومتصلة','مفتوحة','بها عازل'],c:0},
+{q:'قانون أوم ينص على أن؟',opts:['V = I × R','F = m × a','E = m × c²'],c:0}],
+force:[
+{q:'وحدة قياس القوة في النظام الدولي هي؟',opts:['النيوتن','الجول','الواط'],c:0},
+{q:'قانون نيوتن الثاني ينص على أن؟',opts:['القوة = الكتلة × التسارع','القوة = الكتلة ÷ التسارع','القوة = السرعة × الزمن'],c:0},
+{q:'وحدة قياس الشغل هي؟',opts:['الجول','النيوتن','الأمبير'],c:0},
+{q:'وحدة قياس الطاقة هي؟',opts:['الجول','الفولت','الأوم'],c:0},
+{q:'الجاذبية الأرضية تجذب الأجسام نحو؟',opts:['مركز الأرض','السماء','الشمال'],c:0},
+{q:'وحدة قياس الكتلة في النظام الدولي هي؟',opts:['الكيلوجرام','المتر','الثانية'],c:0},
+{q:'الكمية التي لها مقدار واتجاه هي؟',opts:['السرعة','الكتلة','الزمن'],c:0},
+{q:'الكمية التي تقيس مدى تغير السرعة في الثانية هي؟',opts:['التسارع','الكتلة','الحجم'],c:0}],
+plant:[
+{q:'الغاز الذي يمتصه النبات أثناء البناء الضوئي هو؟',opts:['ثاني أكسيد الكربون','الأكسجين','النيتروجين'],c:0},
+{q:'الغاز الذي ينتجه النبات أثناء البناء الضوئي هو؟',opts:['الأكسجين','ثاني أكسيد الكربون','الهيدروجين'],c:0},
+{q:'الجزء المسؤول عن امتصاص الماء من التربة هو؟',opts:['الجذر','الورقة','الزهرة'],c:0},
+{q:'الجزء الأخضر الذي يحتوي على الكلوروفيل هو؟',opts:['الورقة','الجذر','البذرة'],c:0},
+{q:'الجزء المسؤول عن التكاثر في النبات هو؟',opts:['الزهرة','الساق','الجذر'],c:0},
+{q:'يحتاج النبات للبناء الضوئي إلى؟',opts:['ضوء وماء وثاني أكسيد الكربون','ملح فقط','حديد فقط'],c:0},
+{q:'تحمل الساق الماء والأملاح من الجذر إلى؟',opts:['الأوراق','الثمرة فقط','البذرة فقط'],c:0},
+{q:'العملية التي يفقد بها النبات الماء من أوراقه تسمى؟',opts:['النتح','التكاثر','الإخصاب'],c:0}],
+chem:[
+{q:'الرمز الكيميائي للماء هو؟',opts:['H₂O','CO₂','NaCl'],c:0},
+{q:'الرمز الكيميائي للأكسجين الجزيئي هو؟',opts:['O₂','CO₂','H₂'],c:0},
+{q:'الرمز الكيميائي لثاني أكسيد الكربون هو؟',opts:['CO₂','CO','O₂'],c:0},
+{q:'الرمز الكيميائي للحديد هو؟',opts:['Fe','Hg','Au'],c:0},
+{q:'الرمز الكيميائي للذهب هو؟',opts:['Au','Ag','Gd'],c:0},
+{q:'الرمز الكيميائي للصوديوم هو؟',opts:['Na','So','Sn'],c:0},
+{q:'العنصر الأخف في الجدول الدوري هو؟',opts:['الهيدروجين','الهيليوم','الكربون'],c:0},
+{q:'عدد ذرات الهيدروجين في جزيء الماء هو؟',opts:['اثنتان','واحدة','ثلاث'],c:0}],
+units:[
+{q:'وحدة قياس الطول في النظام الدولي هي؟',opts:['المتر','الجرام','اللتر'],c:0},
+{q:'وحدة قياس الزمن في النظام الدولي هي؟',opts:['الثانية','المتر','الكيلوجرام'],c:0},
+{q:'وحدة قياس حجم السوائل الشائعة هي؟',opts:['اللتر','الجرام','المتر'],c:0},
+{q:'وحدة قياس درجة الحرارة هي؟',opts:['الدرجة المئوية','الأوم','الجول'],c:0},
+{q:'الميلليمتر يساوي؟',opts:['جزءاً من ألف من المتر','ألف متر','عشر أمتار'],c:0},
+{q:'كلمة كيلو تعني؟',opts:['ألف','مائة','عشرة'],c:0},
+{q:'وحدة قياس التردد هي؟',opts:['الهرتز','الأوم','الجول'],c:0},
+{q:'وحدة قياس الضغط في النظام الدولي هي؟',opts:['الباسكال','الأمبير','النيوتن'],c:0}]
+};
 const GAME_ENGINE=Object.fromEntries(GAME_CARDS.map(g=>[g.k,g.engine]));
 const GAME_LEVELS=[['مبتدئ',0],['مستكشف',500],['متفوق',1500],['عبقري',3000],['أسطورة سيجما',6000]];
 const GAME_BADGES=[{id:'first',name:'أول إنجاز',icon:'🌟',test:p=>p.games>=1},{id:'five',name:'لاعب نشيط',icon:'🎮',test:p=>p.games>=5},{id:'perfect',name:'دقة عالية',icon:'🎯',test:p=>p.best>=100},{id:'streak3',name:'ثلاثة أيام متتالية',icon:'🔥',test:p=>p.streak>=3}];
-const GAME_REWARDS=[{id:'frame_blue',name:'إطار المحترف',icon:'🖼️',cost:80,desc:'إطار ملف شخصي افتراضي'},{id:'title_star',name:'لقب النجم',icon:'⭐',cost:120,desc:'لقب يظهر في ملف الإنجازات'},{id:'theme_space',name:'خلفية الفضاء',icon:'🌌',cost:160,desc:'خلفية تجميلية للألعاب'},{id:'badge_gold',name:'شارة ذهبية',icon:'🏅',cost:220,desc:'شارة تجميلية للحساب'}];
+const GAME_REWARDS=[
+{id:'frame_blue',name:'إطار المحترف',icon:'🔵',cost:80,desc:'يظهر حول صورتك الشخصية',type:'frame',label:''},
+{id:'frame_gold',name:'إطار ذهبي',icon:'🟡',cost:150,desc:'إطار ذهبي لامع حول صورتك',type:'frame',label:''},
+{id:'frame_neon',name:'إطار نيون',icon:'🟣',cost:200,desc:'إطار نيون متوهج حول صورتك',type:'frame',label:''},
+{id:'title_star',name:'لقب النجم',icon:'⭐',cost:120,desc:'يظهر تحت اسمك في الصفحة الرئيسية',type:'title',label:'⭐ النجم'},
+{id:'title_champ',name:'لقب البطل',icon:'🏆',cost:180,desc:'يظهر تحت اسمك في الصفحة الرئيسية',type:'title',label:'🏆 البطل'},
+{id:'theme_space',name:'خلفية الفضاء',icon:'🌌',cost:160,desc:'خلفية فضائية لشاشة الألعاب',type:'theme',label:''},
+{id:'theme_ocean',name:'خلفية المحيط',icon:'🌊',cost:140,desc:'خلفية زرقاء لشاشة الألعاب',type:'theme',label:''},
+{id:'badge_fire',name:'شارة اللهيب',icon:'🔥',cost:130,desc:'تظهر بجانب اسمك',type:'badge',label:''},
+{id:'badge_gold',name:'شارة ذهبية',icon:'🏅',cost:220,desc:'تظهر بجانب اسمك',type:'badge',label:''}];
 const gameSeasonId=()=>new Date().toISOString().slice(0,7);
 async function sigmaDailyStreak(){
   if(!U||A||IS_SUPERVISOR)return;
@@ -1163,15 +1242,77 @@ async function sigmaDailyStreak(){
     await update(R('gaming/profiles/'+U.uid),{streak,lastDay:today,badges:{...(p.badges||{}),...Object.fromEntries(earned.map(id=>[id,true]))}});
   }catch(e){console.warn('daily streak failed',e)}
 }
+function streakPalette(s){
+  const P=[{bg:'#fff7ed',fg:'#9a3412',bd:'#fdba74'},{bg:'#fef2f2',fg:'#991b1b',bd:'#fca5a5'},{bg:'#faf5ff',fg:'#6b21a8',bd:'#d8b4fe'},{bg:'#eff6ff',fg:'#1e40af',bd:'#93c5fd'},{bg:'#f0fdf4',fg:'#166534',bd:'#86efac'},{bg:'#fefce8',fg:'#854d0e',bd:'#fde047'}];
+  const c=P[Math.floor(Math.max(0,s)/3)%P.length];
+  return `background:${c.bg};color:${c.fg};border:1px solid ${c.bd}`;
+}
 function streakChip(){
   if(!U||A||IS_SUPERVISOR)return'';
   const s=Number(window.sigmaGameProfile?.streak)||0;
-  return `<div class="streak-chip">🔥 سلسلتك: ${s} ${s===1?'يوم':'أيام'} متتالية</div>`;
+  return `<div class="streak-chip" style="${streakPalette(s)}">🔥 سلسلتك: ${s} ${s===1?'يوم':'أيام'} متتالية</div>`;
 }
 function streakBar(){
   if(!U||A||IS_SUPERVISOR)return'';
   const s=Number(window.sigmaGameProfile?.streak)||0;
-  return `<div class="streak-bar">🔥 سلسلتك اليومية: ${s} ${s===1?'يوم':'أيام'} متتالية</div>`;
+  return `<div class="streak-bar" style="${streakPalette(s)}">🔥 سلسلتك اليومية: ${s} ${s===1?'يوم':'أيام'} متتالية</div>`;
+}
+function avatarFrameClass(){const f=(window.sigmaGameProfile?.equipped||{}).frame;return f?'frame-'+f:''}
+function profileBadgeHTML(){const b=(window.sigmaGameProfile?.equipped||{}).badge;const r=GAME_REWARDS.find(x=>x.id===b);return r?` <span class="profile-badge" title="${esc(r.name)}">${r.icon}</span>`:''}
+function profileTitleHTML(){const t=(window.sigmaGameProfile?.equipped||{}).title;const r=GAME_REWARDS.find(x=>x.id===t);return r?`<div class="profile-title">${esc(r.label)}</div>`:''}
+async function equipGameReward(id){
+  if(!U||!canPlayNow())return;
+  const item=GAME_REWARDS.find(x=>x.id===id);if(!item)return;
+  try{
+    const p=(await G('gaming/profiles/'+U.uid))||{};
+    if(!(p.inventory||{})[id])return;
+    const eq={...(p.equipped||{})};
+    if(eq[item.type]===id)delete eq[item.type];else eq[item.type]=id;
+    await update(R('gaming/profiles/'+U.uid),{equipped:eq});
+  }catch(e){console.warn('equip failed',e)}
+}
+function studentOptions(users){
+  return Object.entries(users||{})
+    .filter(([uid,u])=>!isAdminPhone(u?.phone||''))
+    .sort((a,b)=>String(a[1]?.name||a[1]?.phone||'').localeCompare(String(b[1]?.name||b[1]?.phone||''),'ar'))
+    .map(([uid,u])=>`<option value="${esc(uid)}">${esc(u?.name||u?.phone||uid)}</option>`).join('');
+}
+async function adminSetStudentPoints(){
+  if(!A)return;
+  const uid=document.getElementById('admPtsUser')?.value;
+  if(!uid)return toast('اختر طالباً');
+  const spRaw=(document.getElementById('admPtsSP')?.value||'').trim();
+  const scRaw=(document.getElementById('admPtsScore')?.value||'').trim();
+  if(!spRaw&&!scRaw)return toast('أدخل قيمة واحدة على الأقل');
+  try{
+    if(spRaw){const sp=Math.floor(Number(spRaw));if(!Number.isFinite(sp)||sp<0)return toast('قيمة نقاط المتجر غير صحيحة');await update(R('gaming/profiles/'+uid),{sp})}
+    if(scRaw){
+      const sc=Math.floor(Number(scRaw));if(!Number.isFinite(sc)||sc<0)return toast('قيمة السكور غير صحيحة');
+      const cur=(await G('arcade/'+uid))||{};
+      const bestSum=Object.values(cur.best||{}).reduce((s,v)=>s+(Number(v)||0),0);
+      await update(R('arcade/'+uid),{adj:sc-bestSum,points:sc});
+    }
+    document.getElementById('admPtsSP').value='';document.getElementById('admPtsScore').value='';
+    toast('✅ تم حفظ نقاط الطالب');
+  }catch(e){toast('تعذر الحفظ')}
+}
+async function adminSetStreak(){
+  if(!A)return;
+  const n=Math.floor(Number(document.getElementById('admStreakN')?.value));
+  if(!Number.isFinite(n)||n<0)return toast('أدخل عدد أيام صحيحاً');
+  const scope=document.getElementById('admStreakScope')?.value||'all';
+  const today=new Date().toISOString().slice(0,10);
+  try{
+    if(scope==='all'){
+      const users=(await G('users'))||{};
+      const uids=Object.keys(users).filter(uid=>!isAdminPhone(users[uid]?.phone||''));
+      await Promise.all(uids.map(uid=>update(R('gaming/profiles/'+uid),{streak:n,lastDay:today})));
+      toast('✅ تم تعيين السلسلة لجميع الطلاب');
+    }else{
+      await update(R('gaming/profiles/'+scope),{streak:n,lastDay:today});
+      toast('✅ تم تعيين السلسلة للطالب');
+    }
+  }catch(e){toast('تعذر تطبيق السلسلة')}
 }
 async function saveRewardPrices(){
   if(!A)return;
@@ -1491,7 +1632,7 @@ if(!A&&!IS_SUPERVISOR&&userData&&(userData.status==='pending'||userData.approved
   hideOverlay();
   return;
 }
-if(!A&&!IS_SUPERVISOR){const phoneKey=userData?.phone?normPhone(userData.phone):'';const phoneBan=phoneKey?await GS('bansByPhone/'+phoneKey):null;const uidBan=await GS('bans/'+u.uid);if(gen!==authGeneration)return;const ban=uidBan||phoneBan;if(ban){renderBanned(ban);hideOverlay();return}if(phoneKey)unsubs.push(onValue(R('bansByPhone/'+phoneKey),snap=>{const liveBan=snap.val();if(liveBan)renderBanned(liveBan)},()=>{}));unsubs.push(onValue(R('bans/'+u.uid),snap=>{const liveBan=snap.val();if(liveBan)renderBanned(liveBan)},()=>{}))}const mv=await G('users/'+u.uid+'/videos');if(gen!==authGeneration)return;mineVideos=mv||{};const labSnap=await G('labGame/'+u.uid);if(gen!==authGeneration)return;labUserData=labSnap||{labs:{},discoveries:0};if(cache.isOffline()){const cached=cache.load();if(cached){teachers=cached.teachers||{};videos=cached.videos||{};library=cached.library||{};news=cached.news||{};loadedTeachers=true;toast('وضع عدم الاتصال')}}unsubs.push(onValue(R('teachers'),s=>{teachers=s.val()||{};loadedTeachers=true;cache.save({teachers,videos,library,news});if(!['watch','exam','takeExam','games'].includes(S.v))render()},()=>{loadedTeachers=true}));unsubs.push(onValue(R('videos'),s=>{videos=s.val()||{};if(!['watch','games','takeExam'].includes(S.v))render()},()=>{}));unsubs.push(onValue(R('library'),s=>{library=s.val()||{};if(!['watch','games','takeExam'].includes(S.v))render()},()=>{}));unsubs.push(onValue(R('news'),s=>{news=s.val()||{};if(['news','admin'].includes(S.v))render()},()=>{}));unsubs.push(onValue(R('newsViews'),s=>{newsViews=s.val()||{};if(['news','admin'].includes(S.v))render()},()=>{}));unsubs.push(onValue(R('newsPolls'),s=>{newsPolls=s.val()||{};if(['news','admin'].includes(S.v))render()},()=>{}));unsubs.push(onValue(R('platformMessage'),s=>{platformMessageData=s.val()||null;renderPlatformMessage()},()=>{}));unsubs.push(onValue(R('exams'),s=>{exams=s.val()||{};if(['exams','exam','admin'].includes(S.v))render()},()=>{}));unsubs.push(onValue(R('examAttempts/'+u.uid),s=>{examAttempts=s.val()||{};if(['exams','exam','examResult'].includes(S.v))render()},()=>{}));if(A||IS_SUPERVISOR)unsubs.push(onValue(R('examAttempts'),s=>{allExamAttempts=s.val()||{};if(S.v==='exam')render()},()=>{}));if(!A&&!IS_SUPERVISOR){const openVids=Object.keys(mineVideos||{});openVids.forEach(vid=>{unsubs.push(onValue(R('logs/'+vid+'/'+u.uid),snap=>{if(gen!==authGeneration)return;const rec=snap.val();if(rec)myLogs={...myLogs,[vid]:rec};if(['teacher','myStats'].includes(S.v))render()},()=>{}))})}unsubs.push(onValue(R('labGame/'+u.uid),snap=>{labUserData=snap.val()||{labs:{},discoveries:0};if(S.v==='games')render()},()=>{}));unsubs.push(onValue(R('quizGame'),snap=>{quizLeaderData=snap.val()||{};if(S.v==='games')render()},()=>{}));unsubs.push(onValue(R('arcade'),snap=>{arcadeData=snap.val()||{};if(S.v==='games'||(S.v==='admin'&&S.tab==='lab'))render()},()=>{}));unsubs.push(onValue(R('gaming/profiles/'+u.uid),snap=>{window.sigmaGameProfile=snap.val()||{};if(S.v==='games')render()},()=>{}));unsubs.push(onValue(R('gaming/seasons/'+gameSeasonId()+'/entries'),snap=>{window.sigmaSeasonEntries=snap.val()||{};if(S.v==='games')render()},()=>{}));sigmaDailyStreak();
+if(!A&&!IS_SUPERVISOR){const phoneKey=userData?.phone?normPhone(userData.phone):'';const phoneBan=phoneKey?await GS('bansByPhone/'+phoneKey):null;const uidBan=await GS('bans/'+u.uid);if(gen!==authGeneration)return;const ban=uidBan||phoneBan;if(ban){renderBanned(ban);hideOverlay();return}if(phoneKey)unsubs.push(onValue(R('bansByPhone/'+phoneKey),snap=>{const liveBan=snap.val();if(liveBan)renderBanned(liveBan)},()=>{}));unsubs.push(onValue(R('bans/'+u.uid),snap=>{const liveBan=snap.val();if(liveBan)renderBanned(liveBan)},()=>{}))}const mv=await G('users/'+u.uid+'/videos');if(gen!==authGeneration)return;mineVideos=mv||{};const labSnap=await G('labGame/'+u.uid);if(gen!==authGeneration)return;labUserData=labSnap||{labs:{},discoveries:0};if(cache.isOffline()){const cached=cache.load();if(cached){teachers=cached.teachers||{};videos=cached.videos||{};library=cached.library||{};news=cached.news||{};loadedTeachers=true;toast('وضع عدم الاتصال')}}unsubs.push(onValue(R('teachers'),s=>{teachers=s.val()||{};loadedTeachers=true;cache.save({teachers,videos,library,news});if(!['watch','exam','takeExam','games'].includes(S.v))render()},()=>{loadedTeachers=true}));unsubs.push(onValue(R('videos'),s=>{videos=s.val()||{};if(!['watch','games','takeExam'].includes(S.v))render()},()=>{}));unsubs.push(onValue(R('library'),s=>{library=s.val()||{};if(!['watch','games','takeExam'].includes(S.v))render()},()=>{}));unsubs.push(onValue(R('news'),s=>{news=s.val()||{};if(['news','admin'].includes(S.v))render()},()=>{}));unsubs.push(onValue(R('newsViews'),s=>{newsViews=s.val()||{};if(['news','admin'].includes(S.v))render()},()=>{}));unsubs.push(onValue(R('newsPolls'),s=>{newsPolls=s.val()||{};if(['news','admin'].includes(S.v))render()},()=>{}));unsubs.push(onValue(R('platformMessage'),s=>{platformMessageData=s.val()||null;renderPlatformMessage()},()=>{}));unsubs.push(onValue(R('exams'),s=>{exams=s.val()||{};if(['exams','exam','admin'].includes(S.v))render()},()=>{}));unsubs.push(onValue(R('examAttempts/'+u.uid),s=>{examAttempts=s.val()||{};if(['exams','exam','examResult'].includes(S.v))render()},()=>{}));if(A||IS_SUPERVISOR)unsubs.push(onValue(R('examAttempts'),s=>{allExamAttempts=s.val()||{};if(S.v==='exam')render()},()=>{}));if(!A&&!IS_SUPERVISOR){const openVids=Object.keys(mineVideos||{});openVids.forEach(vid=>{unsubs.push(onValue(R('logs/'+vid+'/'+u.uid),snap=>{if(gen!==authGeneration)return;const rec=snap.val();if(rec)myLogs={...myLogs,[vid]:rec};if(['teacher','myStats'].includes(S.v))render()},()=>{}))})}unsubs.push(onValue(R('labGame/'+u.uid),snap=>{labUserData=snap.val()||{labs:{},discoveries:0};if(S.v==='games')render()},()=>{}));unsubs.push(onValue(R('quizGame'),snap=>{quizLeaderData=snap.val()||{};if(S.v==='games')render()},()=>{}));unsubs.push(onValue(R('arcade'),snap=>{arcadeData=snap.val()||{};if(S.v==='games'||(S.v==='admin'&&S.tab==='lab'))render()},()=>{}));unsubs.push(onValue(R('gaming/profiles/'+u.uid),snap=>{const key=()=>JSON.stringify([window.sigmaGameProfile?.streak,window.sigmaGameProfile?.equipped]);const prev=key();window.sigmaGameProfile=snap.val()||{};if(S.v==='games'||(S.v==='home'&&prev!==key()))render()},()=>{}));
 unsubs.push(onValue(R('gaming/profiles/'+u.uid),snap=>{const prev=window.sigmaGameProfile?.streak;window.sigmaGameProfile=snap.val()||{};if(S.v==='games'||(S.v==='home'&&prev!==window.sigmaGameProfile.streak))render()},()=>{}));
 unsubs.push(onValue(R('settings/gameRewardPrices'),snap=>{const v=snap.val()||{};GAME_REWARDS.forEach(r=>{if(r.defaultCost==null)r.defaultCost=r.cost;r.cost=Number.isFinite(+v[r.id])?+v[r.id]:r.defaultCost});if(S.v==='games'||(S.v==='admin'&&S.tab==='lab'))render()},()=>{}));
 unsubs.push(onValue(R('settings/labEnabled'),snap=>{labEnabled=snap.val()||{};if(S.v==='games'||(S.v==='admin'&&S.tab==='lab'))render()},()=>{}));unsubs.push(onValue(R('notifications/'+u.uid),snap=>{ownNotifications=snap.val()||{};refreshNotifications()},()=>{}));unsubs.push(onValue(R('notifications/all'),snap=>{broadcastNotifications=snap.val()||{};refreshNotifications()},()=>{}));if(A){unsubs.push(onValue(R('supportTickets'),snap=>{supportTickets=snap.val()||{};if(S.v==='admin'&&S.tab==='support')render()},()=>{}));unsubs.push(onValue(R('adminNotifications'),snap=>{adminNotifications=snap.val()||{};refreshNotifications()},()=>{}));unsubs.push(onValue(R('passwordChangeRequests'),snap=>{passwordChangeRequests=snap.val()||{};if(S.v==='admin'&&S.tab==='password_requests')render()},()=>{}))}badge=(await G('settings/badge'))||'';if(!A&&!IS_SUPERVISOR){unsubs.push(onValue(R('users/'+u.uid+'/grade'),snap=>{const g=snap.val()||'';if(g!==userGrade){userGrade=g||'';renderGradeGate();if(!gradeGateActive)render(true)}},()=>{}))}if(hasNotifApi()&&Notification.permission==='granted')tryAutoEnableNotifications();if(!A&&!IS_SUPERVISOR){const gen2=gen;enforceSingleDevice().then(async ok=>{if(gen2!==authGeneration)return;if(!ok){toast('تم حظر الحساب: تسجيل دخول من جهاز آخر');const b=await G('bans/'+U.uid).catch(()=>null);if(b&&gen2===authGeneration)renderBanned(b)}}).catch(e=>console.error('Single-device enforcement failed:',e));setTimeout(()=>{maybeSendWeeklyReport();sendMotivationIfNeeded();sendSmartMotivation()},5000);logActivity('login','تسجيل دخول')}}catch(e){console.error('Sigma startup/auth error:',e);if(gen===authGeneration){try{render(true);renderGradeGate()}catch(_){const root=ensureApp();root.innerHTML='<div dir="rtl" class="box">تعذر تحميل بيانات الحساب. تحقق من الاتصال ثم أعد المحاولة.</div>'}hideOverlay()}return}if(gen!==authGeneration)return;renderGradeGate();render(true);hideOverlay()});
@@ -1553,7 +1694,7 @@ async function doLogin(){const phone=normPhone($('#login-phone')?.value||'');con
 function render(force=false){const a=ensureApp();if(!force&&examRenderLock)return;if(force)examRenderLock=false;const seq=++renderSeq;if(!U){a.innerHTML=vAuth();return}const views={home:vHome,teacher:vTeacher,code:vCode,watch:vWatch,admin:vAdmin,vid:vVid,edit:vEdit,settings:vSettings,library:vLibrary,editLib:vEditLib,students:vAdminStudents,news:vNews,studentProfile:vStudentProfile,myCodes:vMyCodes,myFavs:vMyFavs,myStats:vMyStats,settingsGrade:vSettingsGrade,settingsAI:vSettingsAI,settingsPass:vSettingsPass,settingsSupport:vSettingsSupport,exams:vExams,exam:vExamDetail,takeExam:vTakeExam,examResult:vExamResult,games:vGames,features:vFeaturesHub,knowledgeMap:vKnowledgeMap,timeline:vTimeline,promises:vPromises,liveChallenge:vLiveChallengeStudent,liveChallengeResults:vLiveChallengeResults,sigmaAI:vSigmaAI};const fn=views[S.v]||vHome;let res;try{res=fn()}catch(e){a.innerHTML=shell(`<div class="mut">حدث خطأ: ${esc(e.message)}</div>`);afterRender();return}if(res&&typeof res.then==='function'){a.innerHTML=shell('<div class="mut">جارٍ التحميل…</div>');res.then(html=>{if(seq!==renderSeq)return;a.innerHTML=shell(html??'');afterRender()}).catch(e=>{if(seq!==renderSeq)return;a.innerHTML=shell(`<div class="mut">خطأ: ${esc(e.message)}</div>`);afterRender()});return}a.innerHTML=shell(res??'');afterRender()}
 function afterRender(){refreshNotifications();if(S.v==='watch'){pendingEmbedSnapshot=pendingEmbed;initPlayer()}else destroyPlayer();if(S.v==='sigmaAI'){const box=document.getElementById('sigmaChatBox');if(box)box.scrollTop=box.scrollHeight;document.body.classList.add('sigma-ai-open')}else document.body.classList.remove('sigma-ai-open')}
 function renderTopbar(){const slot=document.getElementById('topbar-slot');if(slot){slot.innerHTML=topBarHTML();refreshNotifications()}else render()}
-function topBarHTML(){if(!U)return'';const firstName=(U.displayName||'الطالب').split(' ')[0];const isDark=document.documentElement.classList.contains('dark');const avatar=myPhoto||U.photoURL||avatarOf(U.displayName);const avatarAlt='صورة الملف الشخصي لـ '+(U.displayName||'الطالب');return`<header class="top-bar" role="banner"><div class="welcome"><h1>منصة سيجما التعليمية — أهلاً، ${esc(firstName)}</h1><p>دروس فيديو · امتحانات إلكترونية · مختبرات تفاعلية</p>${streakChip()}<div class="actions" role="toolbar" aria-label="إجراءات سريعة">${ip?`<button class="action-btn icon-only" type="button" onclick="inst()" title="تثبيت التطبيق" aria-label="تثبيت التطبيق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg></button>`:''}<button class="action-btn icon-only" type="button" onclick="openNoti()" title="الإشعارات" aria-label="فتح الإشعارات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="notiBadge" class="badge-dot" style="display:none"></span></button><button class="action-btn icon-only" type="button" onclick="toggleTheme()" title="${isDark?'الوضع النهاري':'الوضع الليلي'}" aria-label="${isDark?'تفعيل الوضع النهاري':'تفعيل الوضع الليلي'}"><svg viewBox="0 0 24 24" aria-hidden="true">${isDark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>':'<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>'}</svg></button></div></div><div class="user-area"><img src="${esc(avatar)}" alt="${esc(avatarAlt)}" width="56" height="56" class="avatar-lg" decoding="async" fetchpriority="high" onclick="go('settings')" title="الإعدادات"></div></header>`}
+function topBarHTML(){if(!U)return'';const firstName=(U.displayName||'الطالب').split(' ')[0];const isDark=document.documentElement.classList.contains('dark');const avatar=myPhoto||U.photoURL||avatarOf(U.displayName);const avatarAlt='صورة الملف الشخصي لـ '+(U.displayName||'الطالب');return`<header class="top-bar" role="banner"><div class="welcome"><h1>منصة سيجما التعليمية — أهلاً، ${esc(firstName)}${profileBadgeHTML()}</h1><p>دروس فيديو · امتحانات إلكترونية · مختبرات تفاعلية</p>${profileTitleHTML()}${streakChip()}<div class="actions" role="toolbar" aria-label="إجراءات سريعة">${ip?`<button class="action-btn icon-only" type="button" onclick="inst()" title="تثبيت التطبيق" aria-label="تثبيت التطبيق"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/></svg></button>`:''}<button class="action-btn icon-only" type="button" onclick="openNoti()" title="الإشعارات" aria-label="فتح الإشعارات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="notiBadge" class="badge-dot" style="display:none"></span></button><button class="action-btn icon-only" type="button" onclick="toggleTheme()" title="${isDark?'الوضع النهاري':'الوضع الليلي'}" aria-label="${isDark?'تفعيل الوضع النهاري':'تفعيل الوضع الليلي'}"><svg viewBox="0 0 24 24" aria-hidden="true">${isDark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>':'<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>'}</svg></button></div></div><div class="user-area"><img src="${esc(avatar)}" alt="${esc(avatarAlt)}" width="56" height="56" class="avatar-lg ${avatarFrameClass()}" decoding="async" fetchpriority="high" onclick="go('settings')" title="الإعدادات"></div></header>`}
 function shell(body){
   const isAI=S.v==='sigmaAI';
   document.body.classList.toggle('sigma-ai-open',isAI);
@@ -2002,6 +2143,8 @@ const scores=Object.entries(arcadeData||{}).map(([uid,d])=>{
 const totalPlayers=scores.length;
 const totalPoints=scores.reduce((s,x)=>s+x.points,0);
 return`<div class="box"><h2>🔬 التحكم في المختبر</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">${LAB_KEYS.map(([k,n])=>`<div style="background:var(--surface-2);border:1px solid var(--bd);border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:14px">${n}</b><button class="${isLabOn(k)?'g':'d'}" style="padding:6px 12px;font-size:12px" onclick="toggleLab('${k}')">${isLabOn(k)?'مفعّل':'موقوف'}</button></div>`).join('')}</div></div>
+<div class="box"><h2>⭐ تعديل نقاط الطلاب</h2><p class="mut-inline" style="display:block;margin-bottom:10px">اختر الطالب ثم عدّل نقاط المتجر (SP) أو سكور المختبر. اترك الحقل فارغاً إن لم ترده.</p><select id="admPtsUser" style="margin-bottom:10px">${studentOptions(users)}</select><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px"><label>نقاط المتجر SP<input type="number" id="admPtsSP" min="0" style="margin-bottom:0"></label><label>سكور المختبر<input type="number" id="admPtsScore" min="0" style="margin-bottom:0"></label></div><button class="g" style="margin-top:12px" onclick="adminSetStudentPoints()">💾 حفظ نقاط الطالب</button></div>
+<div class="box"><h2>🔥 التحكم في السلسلة اليومية</h2><p class="mut-inline" style="display:block;margin-bottom:10px">اكتب عدد الأيام ثم اختر: للجميع أو لطالب محدد.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px"><label>عدد الأيام<input type="number" id="admStreakN" min="0" max="3650" style="margin-bottom:0"></label><label>النطاق<select id="admStreakScope" style="margin-bottom:0"><option value="all">للجميع</option>${studentOptions(users)}</select></label></div><button class="g" style="margin-top:12px" onclick="adminSetStreak()">💾 تطبيق السلسلة</button></div>
 <div class="box"><h2>🛍️ أسعار متجر الإطارات والمكافآت</h2><p class="mut-inline" style="display:block;margin-bottom:10px">غيّر السعر بنقاط المتجر (SP) ثم اضغط حفظ، ويظهر التغيير للطلاب فوراً.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">${GAME_REWARDS.map(r=>`<label style="background:var(--surface-2);border:1px solid var(--bd);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px"><b>${r.icon} ${esc(r.name)}</b><input type="number" min="0" max="100000" id="rwPrice_${r.id}" value="${r.cost}" style="margin-bottom:0"></label>`).join('')}</div><button class="g" style="margin-top:12px" onclick="saveRewardPrices()">💾 حفظ الأسعار</button></div>
 <div class="stats-summary"><div class="stat-box"><div class="stat-num">${totalPlayers}</div><div class="stat-label">طلاب فتحوا الألعاب</div></div><div class="stat-box ok"><div class="stat-num">${totalPoints}</div><div class="stat-label">إجمالي النقاط</div></div></div>
 <div class="box"><div class="students-toolbar"><span class="count-pill">${totalPlayers} لاعب</span><input id="labPlayerSearch" placeholder="بحث عن طالب..." oninput="filterLabPlayers(this.value)" style="margin-bottom:0;flex:1;min-width:180px"><button class="s" onclick="reloadLabPlayers()">تحديث</button></div>
@@ -2039,12 +2182,14 @@ async function saveArcade(game,score){
   if(ngState?.cardKey)game=ngState.cardKey;
   score=Math.max(0,Math.min(1000,Math.floor(Number(score)||0)));
   const today=new Date().toISOString().slice(0,10);
+  const remote=(await G('arcade/'+U.uid).catch(()=>null))||{};
+  const adj=Number(remote.adj)||0;
   const cur=arcadeData[U.uid]||{};
   const best={...(cur.best||{})};
   best[game]=Math.max(Number(best[game])||0,Number(score)||0);
-  const points=Object.values(best).reduce((s,v)=>s+(Number(v)||0),0);
+  const points=Math.max(0,Object.values(best).reduce((s,v)=>s+(Number(v)||0),0)+adj);
   const studentName=(U.displayName||'').trim()||myPhone||('طالب '+U.uid.slice(0,6));
-  const next={name:studentName,best,points,lastPlayed:Date.now(),uid:U.uid,grade:userGrade||''};
+  const next={name:studentName,best,points,adj,lastPlayed:Date.now(),uid:U.uid,grade:userGrade||''};
   arcadeData={...arcadeData,[U.uid]:next};
   try{
     await set(R('arcade/'+U.uid),next);
@@ -2170,6 +2315,7 @@ function openGame(key){
   else if(engine==='speedmatch'){ngState.qs=userShuffle(SPEED_MATCH,Date.now()%77).slice(0,8);ngState.timeLeft=8;ngTickSpeed();}
   else if(engine==='truefalseplus'){ngState.qs=userShuffle(TF_PLUS,Date.now()%55).slice(0,10);ngState.picked=null;}
   else if(engine==='wordbuild'){ngState.qs=userShuffle(WORD_BUILD,Date.now()%33).slice(0,5);ngState.built=[];ngState.used=[];}
+  else if(engine==='mcq'){ngState.qs=shuffleQs(MCQ_BANKS[card.bank]||[],8);}
   go('games','',key);
   logActivity('game_play','لعب: '+card.n);
 }
@@ -2249,7 +2395,7 @@ function ngAnswer(val){
     setTimeout(()=>{if(ngState!==st)return;st.i++;st.picked=null;if(st.i>=st.qs.length){st.done=true;saveArcade(key,st.score);}else ngTick();render(true);},700);
     return;
   }
-  if(key==='toolpick'||key==='fillblank'||key==='minilab'||key==='speedmatch'){
+  if(key==='toolpick'||key==='fillblank'||key==='minilab'||key==='speedmatch'||key==='mcq'){
     if(key==='speedmatch'&&st.timer){clearInterval(st.timer);st.timer=null;}
     st.picked=val;
     const q=st.qs[st.i];
@@ -2322,7 +2468,7 @@ function vNewGame(){
     const placed=st.order.map((it,i)=>`<span class="chip" style="background:var(--brand-600);margin:4px">${i+1}. ${esc(it.s)}</span>`).join(' ');
     const pool=st.pool.map((it,i)=>it.used?'':`<button class="quiz-opt" onclick="ngPickPool(${i})">${esc(it.s)}</button>`).join('');
     body=`<div class="quiz-arena"><h3 style="text-align:center;margin-bottom:12px">${esc(title)}</h3><div style="min-height:50px;margin-bottom:14px;text-align:center">${placed||'<span class="mut-inline">اختر بالترتيب</span>'}</div><div class="quiz-options">${pool}</div></div>`;
-  }else if(key==='toolpick'||key==='fillblank'||key==='minilab'){
+  }else if(key==='toolpick'||key==='fillblank'||key==='minilab'||key==='mcq'){
     const q=st.qs[st.i];
     const opts=q.opts.map((o,i)=>{const cls=st.picked===null?'':(i===q.c?'correct':i===st.picked?'wrong':'');return`<button class="quiz-opt ${cls}" ${st.picked!==null?'disabled':''} onclick="ngAnswer(${i})">${esc(o)}</button>`;}).join('');
     body=`<div class="quiz-arena"><div class="quiz-question" style="direction:rtl">${esc(q.q)}</div><div class="quiz-options">${opts}</div><div style="text-align:center;margin-top:10px" class="b y">${st.i+1}/${st.qs.length}</div></div>`;
@@ -2379,20 +2525,21 @@ function vGamesHub(){
   const freeCard=`<button class="game-card special ${!isLabOn('free')?'disabled':''}" onclick="openFree()"><span class="gc-icon">🧑‍🔬</span><span class="gc-name">طلع الكيميائي اللي جواك</span><span class="gc-desc">اختر عنصرين وشوف التفاعل${!isLabOn('free')?' — موقوف':''}</span></button>`;
   const games=GAME_CARDS.map(g=>`<button class="game-card ${!isLabOn(g.k)?'disabled':''}" onclick="openGame('${g.k}')"><span class="gc-icon">${g.i}</span><span class="gc-name">${g.n}</span><span class="gc-desc">${g.d}${!isLabOn(g.k)?' — موقوف':''}</span><span class="gc-meta">ابدأ التحدي ←</span></button>`).join('');
   const profile=U?((window.sigmaGameProfile)||{}):{};
-  const xp=Number(profile.xp)||0,sp=Number(profile.sp)||0,cp=Number(profile.cp)||0;
-  const earned=GAME_BADGES.filter(b=>profile.badges?.[b.id]);
-  const nextLevel=GAME_LEVELS.find(x=>xp<x[1])||null;
-  const levelPct=nextLevel?Math.min(100,Math.round(xp/nextLevel[1]*100)):100;
-  const rewardPanel=`<div class="box" style="margin:14px 0"><h3 class="game-sub">🏅 ملف إنجازاتك</h3><div class="game-grid" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))"><div class="stat"><b>${xp}</b><span>XP خبرة</span></div><div class="stat"><b>${sp}</b><span>SP متجر</span></div><div class="stat"><b>${cp}</b><span>CP منافسة</span></div><div class="stat"><b>${profile.streak||0}</b><span>أيام متتالية</span></div></div><p style="font-weight:900;margin:12px 0 5px">المستوى: ${esc(profile.level||'مبتدئ')}</p><div class="gc-bar"><span style="width:${levelPct}%"></span></div><p class="mut">${nextLevel?`تحتاج ${Math.max(0,nextLevel[1]-xp)} XP للمستوى التالي`:'وصلت إلى أعلى مستوى!'}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${earned.length?earned.map(b=>`<span class="chip">${b.icon} ${b.name}</span>`).join(''):'<span class="mut">ابدأ اللعب لفتح الشارات.</span>'}</div></div>`;
-  const daily=`<div class="box" style="margin:14px 0"><h3 class="game-sub">🎯 تحدي اليوم</h3><p>أكمل لعبة واحدة اليوم لتحصل على خبرة ونقاط متجر، وحافظ على سلسلة نشاطك اليومية.</p><span class="b g">هدف اليوم: لعبة واحدة</span></div>`;
-  const seasonRows=Object.values(window.sigmaSeasonEntries||{}).sort((a,b)=>(Number(b.cp)||0)-(Number(a.cp)||0)).slice(0,8);
-  const seasonPanel=`<div class=\"box\" style=\"margin:14px 0\"><div style=\"display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap\"><h3 class=\"game-sub\">🏆 موسم سيجما ${gameSeasonId()}</h3><button class=\"s\" onclick=\"joinGameSeason()\">انضم للموسم</button></div>${seasonRows.length?`<ol class=\"leader\">${seasonRows.map((r,i)=>`<li><span>${i+1}. ${esc(r.name||'طالب')}</span><b>${Number(r.cp)||0} CP</b></li>`).join('')}</ol>`:'<p class=\"mut\">ابدأ اللعب وسجّل في الموسم لتظهر هنا.</p>'}</div>`;
-  const shopPanel=`<div class=\"box\" style=\"margin:14px 0\"><h3 class=\"game-sub\">🛍️ متجر سيجما</h3><p class=\"mut\">مكافآت تجميلية افتراضية تُفتح بنقاط المتجر.</p><div class=\"game-grid\">${GAME_REWARDS.map(r=>{const owned=!!profile.inventory?.[r.id];return `<div class=\"game-card\"><span class=\"gc-icon\">${r.icon}</span><b class=\"gc-name\">${r.name}</b><span class=\"gc-desc\">${r.desc}</span><button ${owned?'disabled':''} onclick=\"buyGameReward('${r.id}')\">${owned?'تم الفتح':`فتح مقابل ${r.cost} SP`}</button></div>`}).join('')}</div></div>`;
-  return`<div class="game-wrap"><div class="game-hub-banner"><h2>🎮 ألعاب ومختبر سيجما</h2><p style="opacity:.92;font-weight:600;margin:0">12 مغامرة تعليمية · تحديات فردية · نقاط ومستويات وإنجازات</p></div>
-  ${rewardPanel}${daily}${seasonPanel}${shopPanel}<div class="game-section">المختبر — كما هو</div><div class="game-grid">${labCard}${freeCard}</div>
-  <div class="game-section">ألعاب سيجما الجديدة</div><div class="game-grid">${games}</div>${arcadeBoard()}</div>`;
+  const sp=Number(profile.sp)||0;
+  const owned=profile.inventory||{};
+  const eq=profile.equipped||{};
+  const shopItems=GAME_REWARDS.map(r=>{
+    const has=!!owned[r.id], on=eq[r.type]===r.id;
+    const preview=`<span class="gc-icon ${r.type==='frame'?'frame-'+r.id:''}">${r.icon}</span>`;
+    const action=!has?`<button onclick="buyGameReward('${r.id}')">فتح مقابل ${r.cost} SP</button>`:`<button class="${on?'d':'s'}" onclick="equipGameReward('${r.id}')">${on?'إلغاء التجهيز':'تجهيز'}</button>`;
+    return `<div class="game-card">${preview}<b class="gc-name">${esc(r.name)}</b><span class="gc-desc">${esc(r.desc)}</span>${has?'<span class="gc-meta">✓ مملوك</span>':''}${action}</div>`;
+  }).join('');
+  const shopPanel=`<div class="box" style="margin:14px 0"><h3 class="game-sub">🛍️ متجر سيجما</h3><p class="mut">رصيدك: <b>${sp} SP</b> — المشتريات تظهر فعلاً على حسابك، واضغط «تجهيز» لتفعيلها.</p><div class="game-grid">${shopItems}</div></div>`;
+  return`<div class="game-wrap"><div class="game-hub-banner"><h2>🎮 ألعاب ومختبر سيجما</h2><p style="opacity:.92;font-weight:600;margin:0">18 مغامرة تعليمية · تحديات فردية · مختبر تفاعلي · متجر مكافآت</p></div>
+  ${shopPanel}<div class="game-section">المختبر</div><div class="game-grid">${labCard}${freeCard}</div>
+  <div class="game-section">ألعاب سيجما</div><div class="game-grid">${games}</div>${arcadeBoard()}</div>`;
 }
-function vGames(){return streakBar()+vGamesRaw()}
+function vGames(){const eq=(window.sigmaGameProfile?.equipped)||{};const body=vGamesRaw();return streakBar()+(eq.theme?`<div class="theme-wrap ${eq.theme}">${body}</div>`:body)}
 function vGamesRaw(){
   const t=S.tab||'hub';
   if(t==='lab')return labActiveLab?vLabScreen():vLabHub();
@@ -3458,7 +3605,7 @@ Object.assign(window,{
 });
 
 Object.assign(window,{buyGameReward,joinGameSeason,go,out,memoryFlip,wordPick,wordUndo,wordCheck,tfPlusAnswer,ngTickSpeed,setSigmaTab,setSigmaProvider,exitSigmaAI,sigmaSendChat,sigmaNewChat,sigmaSwitchChat,sigmaDeleteChat,sigmaChooseImage,sigmaClearImage,sigmaGenerateExam,saveAiKeys,testAiKey,refreshAiModels,loadAdminAiExams,vSigmaAI,sigmaToggleQuickSettings,saveAiSystemRules,applyApprovedPassword,deleteActivityLog,clearAllActivityLog,vNewGame,ngEqCheck,ngEqStep,ngGaugeCheck,ngGaugeSet,ngClassify,ngPickPool,ngAnswer,approveUser,rejectUser,vAdminPending,inst,redeem,addT,delT,setB,addV,moreCodes,delV,cp,copyFree,toggleVid,exportPDF,exportCodesPDF,toggleTheme,unban,keepBan,saveEditT,saveEditV,togglePlay,seekRel,toggleMute,toggleFullscreen,replayYT,addLib,delLib,saveEditLib,openNoti,closeNoti,syncGradeOptions,syncEditGradeOptions,openLibraryItem,sendAdminNotification,clearAllNotifications,registerPhone,loginPhone,switchPhoneMode,sendSupportTicket,setSupportStatus,deleteSupportTicket,reopenStudentExam,replySupportTicket,updateProfilePhoto,toggleSupervisor,delUser,addNews,delNews,previewNewsImage,filterStudents,delNoti,clearAllMyNotis,enableNotifications,requestPasswordChange,setStatsFilter,filterTeacherVideos,toggleFav,addQuestion,onQTypeChange,createExam,toggleExamDisabled,delExam,quickEditExam,recordAnswer,submitExam,confirmExitExam,setGrade,saveStudentGrade,banStudent,unbanStudent,outBan,toggleStudentMenu,delCode,resetStudentProgress,openGame,openLabHub,openLab,openFree,gameBack,labBack,labPick,labUndo,labClear,labTool,labRun,labNext,freePick,freeTool,freeRun,freeReset,rushStart,rushAnswer,builderStart,builderAdd,builderUndo,builderReset,breakerStart,breakerPick,scaleStart,scaleStep,scaleCheck,reactStart,reactAnswer,raceStart,raceAnswer,crosswordStart,crosswordInput,crosswordSubmit,wheelStart,wheelSpin,wheelAnswer,guessStart,guessReveal,guessAnswer,sniperStart,sniperShoot,balanceStart,balanceSetCoef,balanceSetCoefActive,balancePromptCoef,balanceCheck,balanceNext,reloadStudents,vGames,toggleLab,removeFromLeaderboard,cycleQuality,cycleNativeQuality,toggleAccessType,savePlatformMessage,deletePlatformMessage,dismissPlatformMessage,startEditNews,cancelEditNews,saveEditedNews,votePoll,editPollForNews,deletePoll,showNewsViewers,startEditNoti,cancelEditNoti,saveEditedNoti,loadAllNotificationsForAdmin,delNotiAdmin,handleGlobalSearch,goToQuestion,selectExamOption,selectExamText,nextExamQuestion,prevExamQuestion,toggleExamFlag,launchConfetti,showExamRules,toggleFocusMode,saveGradeGate,approvePasswordChange,rejectPasswordChange,onNotiTargetChange,filterLabPlayers,reloadLabPlayers,createPromise,completePromise,failPromise,createLiveChallenge,startLiveChallenge,endLiveChallenge,deleteLiveChallenge,answerLiveChallenge,openExamSimulation,vFeaturesHub,vKnowledgeMap,vTimeline,vPromises,vLiveChallengeStudent,vLiveChallengeResults,vAdminLiveChallenge});
-Object.assign(window,{saveRewardPrices});
+Object.assign(window,{saveRewardPrices,equipGameReward,adminSetStudentPoints,adminSetStreak});
 window.__bootAfterUnban=async function(){try{showingBan=false;if(U){if(!A&&!IS_SUPERVISOR){const phoneKey=normPhone(myPhone||'');const pb=phoneKey?await G('bansByPhone/'+phoneKey):null;const b=await G('bans/'+U.uid);if(pb){renderBanned(pb);return}if(b){renderBanned(b);return}}render(true);renderGradeGate()}else{render(true);renderGradeGate()}hideOverlay()}catch(e){try{render(true);renderGradeGate()}catch(_){}}};
 window.addEventListener('error',e=>{try{console.warn('Global error:',e.message)}catch(_){}});
 window.addEventListener('unhandledrejection',e=>{try{console.warn('Unhandled rejection:',e.reason)}catch(_){}});
