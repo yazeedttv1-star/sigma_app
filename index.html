@@ -1053,7 +1053,7 @@ import{getMessaging,getToken,onMessage,isSupported}from"https://www.gstatic.com/
   });
 })();
 
-const APP_VERSION='7.9.3';
+const APP_VERSION='7.9.4';
 
 const GRADES_PRIMARY=['الصف الأول الابتدائي','الصف الثاني الابتدائي','الصف الثالث الابتدائي','الصف الرابع الابتدائي','الصف الخامس الابتدائي','الصف السادس الابتدائي'];
 const GRADES_PREP=['الصف الأول الإعدادي','الصف الثاني الإعدادي','الصف الثالث الإعدادي'];
@@ -1268,7 +1268,8 @@ async function sigmaDailyStreak(){
     if(prev===today)return;
     const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
     const future=!!prev&&prev>today;
-    const streak=prev===yesterday?(Number(p.streak)||0)+1:(future?Math.max(1,Number(p.streak)||1):1);
+    const repaired=!prev&&!!p.lastDayFixedFrom;
+    const streak=prev===yesterday?(Number(p.streak)||0)+1:((future||repaired)?Math.max(1,Number(p.streak)||1):1);
     const earned=GAME_BADGES.filter(b=>b.test({games:Number(p.games)||0,best:Number(p.best)||0,streak})).map(b=>b.id);
     await update(R('gaming/profiles/'+U.uid),{streak,lastDay:today,lastAt:{'.sv':'timestamp'},badges:{...(p.badges||{}),...Object.fromEntries(earned.map(id=>[id,true]))}});
   }catch(e){console.warn('daily streak failed',e)}
@@ -2149,10 +2150,10 @@ async function submitExam(force,reason){const st=activeExamState;if(!st||st.subm
 async function vAdminBans(){if(!A)return'<div class="mut">غير مصرح.</div>';if(bansLiveUnsub){try{bansLiveUnsub()}catch(e){}bansLiveUnsub=null}bansLiveData={uid:{},phone:{}};const ru=await GTry('bans'),rp=await GTry('bansByPhone');bansLiveData.uid=ru.ok?(ru.val||{}):{};bansLiveData.phone=rp.ok?(rp.val||{}):{};const un1=onValue(R('bans'),snap=>{bansLiveData.uid=snap.val()||{};if(S.v==='admin'&&S.tab==='bans')renderBansLive()},()=>{});const un2=onValue(R('bansByPhone'),snap=>{bansLiveData.phone=snap.val()||{};if(S.v==='admin'&&S.tab==='bans')renderBansLive()},()=>{});bansLiveUnsub=()=>{try{un1()}catch(e){}try{un2()}catch(e){}};return`<div id="bansLiveBox">${buildBansHTML()}</div>`}
 function renderBansLive(){const box=document.getElementById('bansLiveBox');if(box)box.innerHTML=buildBansHTML()}
 function buildBansHTML(){const map={};Object.values(bansLiveData.uid||{}).forEach(b=>{if(!b||!b.uid||isAdminPhone(b.phone||''))return;map[b.uid]={...b}});Object.values(bansLiveData.phone||{}).forEach(b=>{if(!b||!b.uid||isAdminPhone(b.phone||''))return;if(!map[b.uid])map[b.uid]={...b}});const entries=Object.values(map);const note=`<div class="notice">حسابات الإدارة محمية.</div>`;if(!entries.length)return note+`<div class="mut">لا يوجد محظورون.</div>`;return note+`<h2>🚫 المحظورون (${entries.length})</h2>`+entries.map(b=>{const user=adminUsersList[b.uid]||{};const photo=b.photo||user.photo||avatarOf(b.name||'');const name=b.name||user.name||'-';const phone=b.phone||user.phone||'-';const email=b.email||user.email||'-';const grade=user.grade||'-';const created=user.createdAt?fd(user.createdAt):'-';return`<div class="box"><div class="ban-profile-card"><img src="${esc(photo)}" alt="${esc(name||'طالب')}" width="80" height="80" loading="lazy" decoding="async"><div class="ban-profile-info"><b>${esc(name)}</b><small dir="ltr">📱 ${esc(phone)}</small><small>📧 ${esc(email)}</small><small>🎓 ${esc(grade)}</small><small>📅 تاريخ التسجيل: ${created}</small></div><span class="b r">محظور</span></div><div class="notice" style="background:#fee2e2;border-color:#ef4444;color:#991b1b"><b>سبب الحظر:</b> ${esc(b.reason||'قرار')}<br><b>وقت الحظر:</b> ${fd(b.bannedAt)}${b.manual?'<br><b>النوع:</b> يدوي':b.oldDeviceLabel?`<br><b>الجهاز السابق:</b> ${esc(b.oldDeviceLabel)}<br><b>الجهاز الجديد:</b> ${esc(b.newDeviceLabel||'-')}`:''}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="g" onclick="unban('${esc(b.uid)}')">فك الحظر</button><button class="s" onclick="go('studentProfile','${esc(b.uid)}')">عرض الملف الكامل</button><button class="d" onclick="delUser('${esc(b.uid)}')">حذف نهائي</button></div></div>`}).join('')}
-function streakStatusOf(lastDay){
+function streakStatusOf(lastDay,fixedFrom){
   const today=new Date().toISOString().slice(0,10);
   const yest=new Date(Date.now()-86400000).toISOString().slice(0,10);
-  if(!lastDay)return{label:'لسه مبدأش'};
+  if(!lastDay)return{label:fixedFrom?'اتصلح — آخر يوم غير معروف':'لسه مبدأش'};
   if(lastDay>today)return{label:'تاريخ الجهاز مستقبلي'};
   if(lastDay===today)return{label:'نشط النهاردة'};
   if(lastDay===yest)return{label:'آخر يوم امبارح'};
@@ -2168,7 +2169,7 @@ async function loadStreakRows(){
     const u=users[uid]||{};
     const phone=normPhone(u.phone||pr?.phone||'');
     if(isAdminPhone(phone))return;
-    rows.push({uid,streak:Math.max(0,Math.floor(Number(pr?.streak)||0)),lastDay:String(pr?.lastDay||''),lastAt:Number(pr?.lastAt)||0,name:u.name||u.fullName||pr?.name||'',phone,grade:u.grade||pr?.grade||'',games:Number(pr?.games)||0});
+    rows.push({uid,streak:Math.max(0,Math.floor(Number(pr?.streak)||0)),lastDay:String(pr?.lastDay||''),lastAt:Number(pr?.lastAt)||0,fixedFrom:String(pr?.lastDayFixedFrom||''),name:u.name||u.fullName||pr?.name||'',phone,grade:u.grade||pr?.grade||'',games:Number(pr?.games)||0});
   };
   let ok=true,err='';
   const whole=await GTry('gaming/profiles');
@@ -2192,7 +2193,7 @@ async function vAdminStreaks(){
   const longest=active.length?active[0].streak:0;
   const avg=active.length?(active.reduce((t,r)=>t+r.streak,0)/active.length):0;
   const stat=(ic,lb,vl)=>`<div class="stat-box"><div style="font-size:20px;line-height:1">${ic}</div><div class="stat-num">${esc(String(vl))}</div><div class="stat-label">${esc(lb)}</div></div>`;
-  const table=active.length?`<div class="tw"><table><thead><tr><th>#</th><th>الطالب</th><th>الهاتف</th><th>الصف</th><th>أيام السلسلة</th><th>آخر يوم</th><th>الحالة</th></tr></thead><tbody>${active.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name||'طالب')}</td><td dir="ltr">${esc(r.phone||'-')}</td><td>${esc(r.grade||'-')}</td><td><b>🔥 ${r.streak}</b></td><td dir="ltr">${esc(r.lastDay||'-')}</td><td>${esc(streakStatusOf(r.lastDay).label)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mut">مفيش طالب عنده سلسلة لحد دلوقتي.</div>';
+  const table=active.length?`<div class="tw"><table><thead><tr><th>#</th><th>الطالب</th><th>الهاتف</th><th>الصف</th><th>أيام السلسلة</th><th>آخر يوم</th><th>الحالة</th></tr></thead><tbody>${active.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name||'طالب')}</td><td dir="ltr">${esc(r.phone||'-')}</td><td>${esc(r.grade||'-')}</td><td><b>🔥 ${r.streak}</b></td><td dir="ltr">${esc(r.lastDay||'-')}</td><td>${esc(streakStatusOf(r.lastDay,r.fixedFrom).label)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mut">مفيش طالب عنده سلسلة لحد دلوقتي.</div>';
   const futureRows=rows.filter(r=>r.lastDay&&r.lastDay>today);
   const stopped=active.filter(r=>r.lastDay!==today&&r.lastDay<=today);
   return `<div class="box"><h2>🔥 الاستريك</h2>
