@@ -1053,7 +1053,7 @@ import{getMessaging,getToken,onMessage,isSupported}from"https://www.gstatic.com/
   });
 })();
 
-const APP_VERSION='7.9.5';
+const APP_VERSION='7.9.6';
 
 const GRADES_PRIMARY=['الصف الأول الابتدائي','الصف الثاني الابتدائي','الصف الثالث الابتدائي','الصف الرابع الابتدائي','الصف الخامس الابتدائي','الصف السادس الابتدائي'];
 const GRADES_PREP=['الصف الأول الإعدادي','الصف الثاني الإعدادي','الصف الثالث الإعدادي'];
@@ -2153,7 +2153,12 @@ function buildBansHTML(){const map={};Object.values(bansLiveData.uid||{}).forEac
 let sigmaClockOffset=null;
 async function sigmaServerOffset(){
   if(sigmaClockOffset!==null)return sigmaClockOffset;
-  try{sigmaClockOffset=Number(await G('.info/serverTimeOffset'))||0}catch(e){sigmaClockOffset=0}
+  try{
+    sigmaClockOffset=await new Promise((resolve,reject)=>{
+      const t=setTimeout(()=>reject(new Error('offset timeout')),8000);
+      const un=onValue(R('.info/serverTimeOffset'),s=>{clearTimeout(t);try{un()}catch(_){}resolve(Number(s.val())||0)},e=>{clearTimeout(t);try{un()}catch(_){}reject(e)});
+    });
+  }catch(e){sigmaClockOffset=0}
   return sigmaClockOffset;
 }
 async function sigmaDayString(shiftMs){
