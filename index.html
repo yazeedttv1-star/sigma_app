@@ -1053,7 +1053,7 @@ import{getMessaging,getToken,onMessage,isSupported}from"https://www.gstatic.com/
   });
 })();
 
-const APP_VERSION='7.9.2';
+const APP_VERSION='7.9.3';
 
 const GRADES_PRIMARY=['الصف الأول الابتدائي','الصف الثاني الابتدائي','الصف الثالث الابتدائي','الصف الرابع الابتدائي','الصف الخامس الابتدائي','الصف السادس الابتدائي'];
 const GRADES_PREP=['الصف الأول الإعدادي','الصف الثاني الإعدادي','الصف الثالث الإعدادي'];
@@ -1264,11 +1264,13 @@ async function sigmaDailyStreak(){
   try{
     const p=(await G('gaming/profiles/'+U.uid))||{};
     const today=new Date().toISOString().slice(0,10);
-    if(p.lastDay===today)return;
+    const prev=String(p.lastDay||'');
+    if(prev===today)return;
     const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
-    const streak=p.lastDay===yesterday?(Number(p.streak)||0)+1:1;
+    const future=!!prev&&prev>today;
+    const streak=prev===yesterday?(Number(p.streak)||0)+1:(future?Math.max(1,Number(p.streak)||1):1);
     const earned=GAME_BADGES.filter(b=>b.test({games:Number(p.games)||0,best:Number(p.best)||0,streak})).map(b=>b.id);
-    await update(R('gaming/profiles/'+U.uid),{streak,lastDay:today,badges:{...(p.badges||{}),...Object.fromEntries(earned.map(id=>[id,true]))}});
+    await update(R('gaming/profiles/'+U.uid),{streak,lastDay:today,lastAt:{'.sv':'timestamp'},badges:{...(p.badges||{}),...Object.fromEntries(earned.map(id=>[id,true]))}});
   }catch(e){console.warn('daily streak failed',e)}
 }
 function streakPalette(s){
@@ -1346,10 +1348,10 @@ async function adminSetStreak(){
     if(scope==='all'){
       const users=(await G('users'))||{};
       const uids=Object.keys(users).filter(uid=>!isAdminPhone(users[uid]?.phone||''));
-      await Promise.all(uids.map(uid=>update(R('gaming/profiles/'+uid),{streak:n,lastDay:today})));
+      await Promise.all(uids.map(uid=>update(R('gaming/profiles/'+uid),{streak:n,lastDay:today,lastAt:{'.sv':'timestamp'}})));
       toast('✅ تم تعيين السلسلة لجميع الطلاب');
     }else{
-      await update(R('gaming/profiles/'+scope),{streak:n,lastDay:today});
+      await update(R('gaming/profiles/'+scope),{streak:n,lastDay:today,lastAt:{'.sv':'timestamp'}});
       toast('✅ تم تعيين السلسلة للطالب');
     }
   }catch(e){toast('تعذر تطبيق السلسلة')}
@@ -2151,6 +2153,7 @@ function streakStatusOf(lastDay){
   const today=new Date().toISOString().slice(0,10);
   const yest=new Date(Date.now()-86400000).toISOString().slice(0,10);
   if(!lastDay)return{label:'لسه مبدأش'};
+  if(lastDay>today)return{label:'تاريخ الجهاز مستقبلي'};
   if(lastDay===today)return{label:'نشط النهاردة'};
   if(lastDay===yest)return{label:'آخر يوم امبارح'};
   const t=Date.parse(today),d0=Date.parse(lastDay);
@@ -2165,7 +2168,7 @@ async function loadStreakRows(){
     const u=users[uid]||{};
     const phone=normPhone(u.phone||pr?.phone||'');
     if(isAdminPhone(phone))return;
-    rows.push({uid,streak:Math.max(0,Math.floor(Number(pr?.streak)||0)),lastDay:String(pr?.lastDay||''),name:u.name||u.fullName||pr?.name||'',phone,grade:u.grade||pr?.grade||'',games:Number(pr?.games)||0});
+    rows.push({uid,streak:Math.max(0,Math.floor(Number(pr?.streak)||0)),lastDay:String(pr?.lastDay||''),lastAt:Number(pr?.lastAt)||0,name:u.name||u.fullName||pr?.name||'',phone,grade:u.grade||pr?.grade||'',games:Number(pr?.games)||0});
   };
   let ok=true,err='';
   const whole=await GTry('gaming/profiles');
@@ -2190,11 +2193,13 @@ async function vAdminStreaks(){
   const avg=active.length?(active.reduce((t,r)=>t+r.streak,0)/active.length):0;
   const stat=(ic,lb,vl)=>`<div class="stat-box"><div style="font-size:20px;line-height:1">${ic}</div><div class="stat-num">${esc(String(vl))}</div><div class="stat-label">${esc(lb)}</div></div>`;
   const table=active.length?`<div class="tw"><table><thead><tr><th>#</th><th>الطالب</th><th>الهاتف</th><th>الصف</th><th>أيام السلسلة</th><th>آخر يوم</th><th>الحالة</th></tr></thead><tbody>${active.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name||'طالب')}</td><td dir="ltr">${esc(r.phone||'-')}</td><td>${esc(r.grade||'-')}</td><td><b>🔥 ${r.streak}</b></td><td dir="ltr">${esc(r.lastDay||'-')}</td><td>${esc(streakStatusOf(r.lastDay).label)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="mut">مفيش طالب عنده سلسلة لحد دلوقتي.</div>';
-  const stopped=active.filter(r=>r.lastDay!==today);
+  const futureRows=rows.filter(r=>r.lastDay&&r.lastDay>today);
+  const stopped=active.filter(r=>r.lastDay!==today&&r.lastDay<=today);
   return `<div class="box"><h2>🔥 الاستريك</h2>
   <p class="mut-inline" style="display:block;margin-bottom:12px">عدد أيام السلسلة المتتالية لكل طالب، الأطول الأول. السلسلة بتزيد يوم لما الطالب يفتح المنصة أو يلعب في يوم جديد.</p>
   <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap"><button class="s" onclick="render(true)">🔄 تحديث</button></div>
   ${ok?'':`<div class="notice">قراءة كل ملفات السلسلة مرة واحدة اترفضت (${esc(err||'صلاحيات')})، فالأرقام دي من قراءة ملف كل طالب على حدة.</div>`}
+  ${futureRows.length?`<div class="notice">${futureRows.length} طالب مسجّل عندهم يوم مستقبلي (غالبًا جهاز الإدارة أو جهاز الطالب ساعته مضبوطة غلط). سلسلتهم مش هتتحسب صح لحد ما التاريخ يتصحح.</div>`:''}
   <div class="stats-summary">${stat('🔥','طلاب عندهم سلسلة',active.length)}${stat('⭐','أطول سلسلة',longest)}${stat('📊','متوسط الأيام',avg?avg.toFixed(1):0)}${stat('✅','نشطين النهاردة',todayCount)}</div>
   ${table}</div>
   <div class="box"><h3 style="margin-top:0">سلسلة وقفت</h3>${stopped.length?`<div class="mut-inline" style="display:block;line-height:2">${stopped.slice(0,40).map(r=>`${esc(r.name||'طالب')} — 🔥 ${r.streak} يوم (آخر يوم ${esc(r.lastDay||'-')})`).join('<br>')}</div>`:'<div class="mut">كل اللي عنده سلسلة نشط النهاردة.</div>'}</div>`;
