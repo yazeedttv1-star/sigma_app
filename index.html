@@ -481,6 +481,16 @@ html.dark .exam-vio{background:rgba(120,53,15,.4);color:#fcd34d;border-color:#b4
 .game-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .game-sub{font-size:16px;margin:0 0 12px;color:var(--tx);font-weight:800}
 .game-section{font-size:15px;font-weight:800;color:var(--tx-2);margin:18px 0 10px}
+.sigma-acc{margin:14px 0}
+.sigma-acc-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:right;font-size:16px;font-weight:800;color:var(--tx);background:var(--surface);border:1px solid var(--bd);border-radius:16px;padding:14px 16px;cursor:pointer;box-shadow:var(--sh-sm)}
+.sigma-acc-arrow{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--brand-700);font-size:20px;line-height:1;transition:transform .25s ease}
+.sigma-acc.open .sigma-acc-arrow{transform:rotate(180deg)}
+.sigma-acc-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+.sigma-acc.open .sigma-acc-body{grid-template-rows:1fr}
+.sigma-acc-inner{overflow:hidden;min-height:0}
+.sigma-acc-body .box{margin:10px 0 0!important}
+.sigma-acc-body .game-sub{display:none}
+.sigma-acc-body .game-grid{margin-top:10px}
 .game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 @media(max-width:380px){.game-grid{gap:8px}.game-card{padding:14px 8px}.game-card .gc-icon{font-size:34px}.game-card .gc-name{font-size:15px}}
 .streak-bar{display:flex;align-items:center;gap:8px;justify-content:center;background:linear-gradient(135deg,#fff7ed,#ffedd5);color:#9a3412;border:1px solid #fdba74;border-radius:var(--r-lg);padding:10px 14px;font-weight:900;margin:0 0 12px}
@@ -2342,7 +2352,7 @@ function arcadeBoard(){
     const ad=arcadeData[uid]||{};
     const name=(ad.name||quizLeaderData?.[uid]?.name||adminUsersList?.[uid]?.name||'طالب').trim();
     return{uid,name,points:arcadePoints(uid)};
-  }).filter(r=>r.points>0).sort((a,b)=>b.points-a.points).slice(0,15);
+  }).filter(r=>r.points>0).sort((a,b)=>b.points-a.points);
   if(!rows.length)return'<div class="box"><h3 class="game-sub">🏆 لوحة المتصدرين</h3><div class="mut">لا نقاط بعد — العب الآن!</div></div>';
   return`<div class="box"><h3 class="game-sub">🏆 لوحة المتصدرين</h3><ol class="leader">${rows.map((r,i)=>`<li><span>${i<3?['🥇','🥈','🥉'][i]:'#'+(i+1)} ${esc(r.name)}</span><b>${r.points}</b></li>`).join('')}</ol></div>`;
 }
@@ -2691,6 +2701,8 @@ function vNewGame(){
   }
   return`<div class="game-wrap">${gameTop('gameBack()','الألعاب',`<span class="b g">${st.score} نقطة</span>`)}${body}</div>`;
 }
+function sigmaAcc(title,body,open=false){return `<div class="sigma-acc ${open?'open':''}"><button type="button" class="sigma-acc-head" aria-expanded="${open?'true':'false'}" onclick="toggleSigmaAcc(this)"><span>${title}</span><span class="sigma-acc-arrow">⌄</span></button><div class="sigma-acc-body"><div class="sigma-acc-inner">${body}</div></div></div>`}
+window.toggleSigmaAcc=function(btn){const acc=btn.closest('.sigma-acc');if(!acc)return;const open=acc.classList.toggle('open');btn.setAttribute('aria-expanded',open?'true':'false')};
 function vGamesHub(){
   const labsProg=Object.keys(LAB_INFO||{}).reduce((s,k)=>s+(typeof labDone==='function'?labDone(k):0),0);
   const total=Object.values(LAB_EXPERIMENTS||{}).reduce((s,a)=>s+(a?a.length:0),0);
@@ -2709,8 +2721,11 @@ function vGamesHub(){
   }).join('');
   const shopPanel=`<div class="box" style="margin:14px 0"><h3 class="game-sub">🛍️ متجر سيجما</h3><p class="mut">رصيد نقاطك: <b>${pts} نقطة</b> — النقاط التي جمعتها من الألعاب تُنفق هنا، والمشتريات تظهر فعلاً على حسابك.</p><div class="game-grid">${shopItems}</div></div>`;
   return`<div class="game-wrap"><div class="game-hub-banner"><h2>🎮 ألعاب ومختبر سيجما</h2><p style="opacity:.92;font-weight:600;margin:0">18 مغامرة تعليمية · تحديات فردية · مختبر تفاعلي · متجر مكافآت</p></div>
-  ${shopPanel}<div class="game-section">المختبر</div><div class="game-grid">${labCard}${freeCard}</div>
-  <div class="game-section">ألعاب سيجما</div><div class="game-grid">${games}</div>${arcadeBoard()}</div>`;
+  ${sigmaAcc('🏆 لوحة المتصدرين',arcadeBoard(),true)}
+  ${sigmaAcc('🛍️ متجر سيجما',shopPanel)}
+  ${sigmaAcc('المختبر',`<div class="game-grid">${labCard}${freeCard}</div>`)}
+  ${sigmaAcc('ألعاب سيجما',`<div class="game-grid">${games}</div>`)}
+  </div>`;
 }
 function vGames(){const eq=(window.sigmaGameProfile?.equipped)||{};const body=vGamesRaw();return streakBar()+(eq.theme?`<div class="theme-wrap ${eq.theme}">${body}</div>`:body)}
 function vGamesRaw(){
