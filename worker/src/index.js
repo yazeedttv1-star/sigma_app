@@ -289,14 +289,15 @@ async function completeTemporaryPasswordReset(request, env) {
   return { ok: true };
 }
 
-async function getDashboard(request, env) {
-  await requireAdmin(request, env);
-  const [codesData, usageData] = await Promise.all([
-    dbGet(env, 'passwordResets/codes'),
-    dbGet(env, 'passwordResets/usage', { orderBy: '"usedAt"', limitToLast: '50' }),
-  ]);
-  const now = Date.now();
-  const codes = Object.values(codesData || {})
+function recordValues(data) {
+  if (!data || typeof data !== 'object') return [];
+  return Object.values(data).filter(
+    (entry) => entry && typeof entry === 'object' && !Array.isArray(entry),
+  );
+}
+
+export function buildDashboard(codesData, usageData, now = Date.now()) {
+  const codes = recordValues(codesData)
     .map((record) => ({
       name: record.name || '',
       phone: record.phone || '',
@@ -308,14 +309,27 @@ async function getDashboard(request, env) {
     }))
     .sort((a, b) => Math.max(b.usedAt || 0, b.createdAt) - Math.max(a.usedAt || 0, a.createdAt))
     .slice(0, 50);
-  const usage = Object.values(usageData || {})
+  const usage = recordValues(usageData)
     .map((entry) => ({
       name: entry.name || '',
       phone: entry.phone || '',
       usedAt: Number(entry.usedAt || 0),
     }))
-    .sort((a, b) => b.usedAt - a.usedAt);
+    .sort((a, b) => b.usedAt - a.usedAt)
+    .slice(0, 50);
   return { codes, usage };
+}
+
+async function getDashboard(request, env) {
+  await requireAdmin(request, env);
+  // Do not query RTDB with orderBy="usedAt": that requires a matching
+  // .indexOn rule, and without it Firebase rejects the whole dashboard
+  // request. Read the usage node plainly and sort/trim locally instead.
+  const [codesData, usageData] = await Promise.all([
+    dbGet(env, 'passwordResets/codes'),
+    dbGet(env, 'passwordResets/usage'),
+  ]);
+  return buildDashboard(codesData, usageData);
 }
 
 export default {

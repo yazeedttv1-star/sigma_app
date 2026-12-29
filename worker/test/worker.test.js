@@ -10,6 +10,7 @@ import {
   normalizeCode,
   normalizePhone,
 } from '../src/logic.js';
+import { buildDashboard } from '../src/index.js';
 import {
   base64UrlEncode,
   createCodeRecord,
@@ -133,4 +134,27 @@ test('Firebase ID token verification checks signature, audience, issuer, and exp
   assert.equal(verified.sub, 'admin-uid');
   await assert.rejects(() => verifyFirebaseIdToken(token, 'other-project', { keys: [jwk] }, now));
   await assert.rejects(() => verifyFirebaseIdToken(token, 'sigma-test', { keys: [jwk] }, now + 601));
+});
+
+test('dashboard sorts and trims usage locally and ignores malformed records', () => {
+  const now = 1_700_000_000_000;
+  const usageData = { bad: 'nope', alsoBad: null, nested: [] };
+  for (let i = 0; i < 60; i += 1) {
+    usageData[`u${i}`] = { name: `طالب ${i}`, phone: '01000000000', usedAt: now + i };
+  }
+  const dashboard = buildDashboard(
+    {
+      bad: 42,
+      old: { name: 'قديم', phone: '01000000001', status: 'used', createdAt: now - 1000, usedAt: now - 500 },
+      fresh: { name: 'جديد', phone: '01000000002', status: 'active', createdAt: now, expiresAt: now + 1000 },
+    },
+    usageData,
+    now,
+  );
+  assert.equal(dashboard.usage.length, 50);
+  assert.equal(dashboard.usage[0].usedAt, now + 59);
+  assert.equal(dashboard.usage[49].usedAt, now + 10);
+  assert.deepEqual(dashboard.codes.map((code) => code.name), ['جديد', 'قديم']);
+  assert.deepEqual(buildDashboard('bad', 123, now), { codes: [], usage: [] });
+  assert.deepEqual(buildDashboard(null, null, now), { codes: [], usage: [] });
 });
