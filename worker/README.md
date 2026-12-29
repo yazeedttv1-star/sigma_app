@@ -31,15 +31,15 @@
    ```bash
    npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON
    ```
-   بديل من لوحة Cloudflare: **Workers & Pages → sigma-temporary-password → Settings → Variables and Secrets → Add → Secret**، والاسم `FIREBASE_SERVICE_ACCOUNT_JSON` والقيمة هي محتوى JSON كاملًا. إذا أنشأت الـ Worker من اللوحة أولًا، تأكد أن الكود المنشور هو كود هذا المجلد.
+   بديل من لوحة Cloudflare: **Workers & Pages → sigma-temp-password → Settings → Variables and Secrets → Add → Secret**، والاسم `FIREBASE_SERVICE_ACCOUNT_JSON` والقيمة هي محتوى JSON كاملًا. إذا أنشأت الـ Worker من اللوحة أولًا، تأكد أن الكود المنشور هو كود هذا المجلد.
 5. انشر الـ Worker:
    ```bash
    npx wrangler deploy
    ```
-   سيظهر رابط مثل `https://sigma-temporary-password.<your-subdomain>.workers.dev`.
+   سيظهر رابط مثل `https://sigma-temp-password.<your-subdomain>.workers.dev`.
 6. ضع الرابط في `index.html` في الثابت:
    ```js
-   const TEMP_PASSWORD_API_URL='https://sigma-temporary-password.<your-subdomain>.workers.dev';
+   const TEMP_PASSWORD_API_URL='https://sigma-temp-password.<your-subdomain>.workers.dev';
    ```
    ثم ادفع التعديل وانشر الموقع كالمعتاد. إذا كان الثابت فارغًا، تعرض الواجهة أن الخدمة غير مفعّلة بعد.
 7. في Firebase Console، راجع قواعد Realtime Database الحالية أولًا، ثم ادمج مسار `passwordResets` من `../database.rules.password-reset.json` داخل القواعد الحالية بحيث لا يقرأ العميل الأكواد أو يعدّلها مباشرة. لا تستبدل كل القواعد بالمقتطف وحده.

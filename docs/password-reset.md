@@ -7,7 +7,7 @@
 - الواجهة في `index.html` كما هي: خانة «كلمة مرور مؤقتة» بدل خانة التحكم في السلسلة في لوحة الإدارة، داش بورد «مين استخدمها؟»، و«نسيت كلمة المرور؟» في تسجيل الدخول، وأيقونة واتساب فوق SIGMA AI.
 - الواجهة تستدعي الـ Worker عبر ثابت واحد:
   ```js
-  const TEMP_PASSWORD_API_URL='';
+  const TEMP_PASSWORD_API_URL='https://sigma-temp-password.yazeedttv1.workers.dev';
   ```
   إذا كان فارغًا تظهر رسالة أن الخدمة غير مفعّلة بعد. بعد نشر الـ Worker يوضع رابطه هنا فقط.
 - `worker/` يحتوي كود Cloudflare Worker:

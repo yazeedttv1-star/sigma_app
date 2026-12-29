@@ -1086,7 +1086,7 @@ const EYE_ICON='M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11
 const app=initializeApp({apiKey:"AIzaSyCoHGEyhlsjmB_diUNm-R8SXB0Gm0kXw0A",authDomain:"sigma-6f162.firebaseapp.com",databaseURL:"https://sigma-6f162-default-rtdb.firebaseio.com",projectId:"sigma-6f162",storageBucket:"sigma-6f162.firebasestorage.app",messagingSenderId:"420365348074",appId:"1:420365348074:web:0aaecb71ec613bb32abb93"});
 const auth=getAuth(app),db=getDatabase(app);
 // ضع رابط Cloudflare Worker هنا بعد نشره مجانًا. إذا كان فارغًا، تظهر رسالة أن الخدمة غير مفعّلة بعد.
-const TEMP_PASSWORD_API_URL='';
+const TEMP_PASSWORD_API_URL='https://sigma-temp-password.yazeedttv1.workers.dev';
 async function tempPassApi(path,payload,admin=false){if(!TEMP_PASSWORD_API_URL)throw new Error('خدمة كلمة المرور المؤقتة غير مفعّلة بعد. تواصل مع الإدارة.');const headers={'content-type':'application/json'};if(admin){const user=auth.currentUser;if(!user)throw new Error('يجب تسجيل الدخول أولاً');headers.authorization='Bearer '+await user.getIdToken()}const res=await fetch(TEMP_PASSWORD_API_URL.replace(/\/$/,'')+path,{method:payload===undefined?'GET':'POST',headers,body:payload===undefined?undefined:JSON.stringify(payload)});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'خدمة كلمة المرور المؤقتة غير متاحة حالياً');return data}
 let tempResetToken='';let tempPassDashboardData=null;
 let messaging=null;let pushSupported=false;let fcmTokenSaved=false;
