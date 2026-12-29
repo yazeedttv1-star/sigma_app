@@ -1,0 +1,12 @@
+name = "sigma-temporary-password"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# Public configuration only. Never put the Firebase service-account key here;
+# store it with: npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON
+[vars]
+FIREBASE_PROJECT_ID = "sigma-6f162"
+FIREBASE_DATABASE_URL = "https://sigma-6f162-default-rtdb.firebaseio.com"
+ALLOWED_ORIGINS = "https://sigma-edu.web.app,https://sigma-6f162.web.app,https://sigma-6f162.firebaseapp.com,https://yazeedttv1-star.github.io"
+ADMIN_PHONES = "01147975962,01123543649,01147758295"

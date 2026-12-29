@@ -1,0 +1,1 @@
+{"description":"Free Cloudflare Worker backend for Sigma temporary password reset","devDependencies":{"wrangler":"^4.0.0"},"name":"sigma-temporary-password-worker","private":true,"scripts":{"deploy":"wrangler deploy","dev":"wrangler dev","test":"node --test test/*.test.js"},"type":"module"}

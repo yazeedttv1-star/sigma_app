@@ -1,44 +1,37 @@
-# كلمة المرور المؤقتة — نشر وتشغيل
+# كلمة المرور المؤقتة — الحل المجاني
+
+يزيد رفض ترقية Firebase إلى Blaze، لذلك الحل المعتمد هو **Cloudflare Worker على الخطة المجانية** بدل Firebase Cloud Functions.
 
 ## ما تم تنفيذه
 
-- `functions/index.js`: أربع Callable Functions (Gen 2):
-  - `createTemporaryPassword`: للإدارة فقط، تولّد كودًا من 6 أرقام صالحًا ساعة واحدة ومرة واحدة.
-  - `verifyTemporaryPassword`: تتحقق من رقم الهاتف والكود مع حد محاولات وقفل مؤقت، ثم تصدر جلسة قصيرة (10 دقائق كحد أقصى ولا تتجاوز انتهاء الكود).
-  - `completeTemporaryPasswordReset`: تستهلك الكود ذريًا، تغيّر كلمة مرور Firebase Auth عبر Admin SDK، وتسجل الاستخدام.
-  - `getTemporaryPasswordDashboard`: للإدارة فقط، تعرض سجل الاستخدام وحالة الأكواد دون الكود أو hash/salt.
-- الأكواد لا تُحفظ كنص صريح؛ تُحفظ بصورة scrypt hash مع salt في `passwordResets/codes/{uid}`.
-- توليد كود جديد لطالب يلغي أي كود نشط سابق له.
-- الواجهة في `index.html`: خانة «كلمة مرور مؤقتة» بدل خانة التحكم في السلسلة في لوحة الإدارة، و«نسيت كلمة المرور؟» في تسجيل الدخول.
+- الواجهة في `index.html` كما هي: خانة «كلمة مرور مؤقتة» بدل خانة التحكم في السلسلة في لوحة الإدارة، داش بورد «مين استخدمها؟»، و«نسيت كلمة المرور؟» في تسجيل الدخول، وأيقونة واتساب فوق SIGMA AI.
+- الواجهة تستدعي الـ Worker عبر ثابت واحد:
+  ```js
+  const TEMP_PASSWORD_API_URL='';
+  ```
+  إذا كان فارغًا تظهر رسالة أن الخدمة غير مفعّلة بعد. بعد نشر الـ Worker يوضع رابطه هنا فقط.
+- `worker/` يحتوي كود Cloudflare Worker:
+  - `POST /create`: للإدارة فقط. يتحقق من Firebase ID token وتوقيعه وصلاحية الإدارة، ثم يولّد كودًا من 6 أرقام صالحًا ساعة واحدة ومرة واحدة.
+  - `POST /verify`: يتحقق من رقم الهاتف والكود مع حد محاولات وقفل مؤقت، ثم يصدر جلسة قصيرة hashed.
+  - `POST /complete`: يستهلك الكود ذريًا عبر RTDB ETag، يغيّر كلمة مرور Firebase Auth عبر Identity Toolkit Admin API، يلغي refresh tokens القديمة، ويسجل الاستخدام.
+  - `GET /dashboard`: للإدارة فقط، يعرض سجل الاستخدام وحالة الأكواد دون الكود أو hash/salt.
+- الأكواد تُحفظ PBKDF2 hash مع salt في `passwordResets/codes/{uid}`، لا كنص صريح.
+- CORS مقيد بنطاقات سيجما المعروفة في `worker/wrangler.toml`.
+- مفتاح Firebase service account يوضع في Cloudflare Secret باسم `FIREBASE_SERVICE_ACCOUNT_JSON` فقط، ولا يوضع في المستودع أو الشات.
 
-## خطوات النشر لمالك مشروع Firebase
+## خطوات النشر المجاني
 
-> Cloud Functions تتطلب عادةً خطة Blaze. لا تنشر قواعد Realtime Database من هذا المستودع قبل مراجعة القواعد الحالية في Firebase Console.
+الخطوات الكاملة في `worker/README.md`. باختصار:
 
-1. افتح Firebase Console لمشروع `sigma-6f162` وتأكد أن الخطة Blaze مفعّلة.
-2. من مجلد المستودع:
-   ```bash
-   cd functions && npm install && npm test && cd ..
-   firebase login
-   firebase use sigma-6f162
-   firebase deploy --only functions
-   ```
-3. إذا طلب Firebase تفعيل APIs (Cloud Functions / Cloud Build / Artifact Registry)، وافق على تفعيلها ثم أعد أمر النشر.
-4. بعد نجاح النشر، جرّب بحساب طالب تجريبي تملكه: ولّد كودًا من لوحة الإدارة، ثم سجّل الخروج واستخدم «نسيت كلمة المرور؟».
+1. إنشاء حساب Cloudflare مجاني.
+2. إنشاء Firebase service account key من **Firebase Console → Project settings → Service accounts**، دون إرساله في الشات أو رفعه إلى GitHub.
+3. من مجلد `worker`: تثبيت الحزم، تسجيل دخول Wrangler، رفع المفتاح كـ Secret، ثم `npx wrangler deploy`.
+4. وضع رابط Worker المنشور في `TEMP_PASSWORD_API_URL` داخل `index.html` ودفع/نشر الموقع.
+5. مراجعة قواعد Realtime Database الحالية في Firebase Console، ثم دمج مسار `passwordResets` من `database.rules.password-reset.json` داخلها. لا تستبدل كل القواعد بالمقتطف وحده.
+6. التجربة بحساب طالب تجريبي يملكه مالك المشروع.
 
-## مقترح قواعد Realtime Database (دمج فقط، لا استبدال أعمى)
+حتى يتم نشر الـ Worker ووضع رابطه، الميزة غير مفعّلة فعليًا في الإنتاج رغم جاهزية الكود والواجهة.
 
-أضف هذا المسار داخل قواعدك الحالية بحيث لا يستطيع العميل قراءة أو تعديل الأكواد/الجلسات/السجل مباشرة. الدوال تستخدم Admin SDK وتتجاوز القواعد:
+## خيار Firebase Functions القديم
 
-```json
-{
-  "rules": {
-    "passwordResets": {
-      ".read": false,
-      ".write": false
-    }
-  }
-}
-```
-
-هذا المقتطف موجود أيضًا في `database.rules.password-reset.json` كمرجع جزئي فقط، و`firebase.json` لا يشير إليه حتى لا يُنشر بالخطأ فوق قواعد الإنتاج الحالية.
+مجلد `functions/` باقٍ كخيار اختياري إذا تقرر استخدام Blaze لاحقًا، لكنه غير مستخدم في الحل المجاني الحالي ولا يحتاج نشرًا.
