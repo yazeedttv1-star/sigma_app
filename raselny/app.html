@@ -111,6 +111,31 @@ label{font-size:13px;color:var(--mut);font-weight:600}
 .headMe{display:flex;align-items:center;gap:11px;flex:1;min-width:0}
 .headMe .avatar{width:46px;height:46px}
 #themeReveal{position:fixed;border-radius:50%;pointer-events:none;z-index:200;transform:translate(-50%,-50%) scale(0)}
+
+.chipbar{display:flex;gap:8px;padding:10px 14px 2px;overflow-x:auto;scrollbar-width:none}
+.chip{border:1.5px solid var(--line);background:var(--panel);color:var(--mut);padding:7px 16px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip.on{background:linear-gradient(135deg,var(--acc2),var(--me2));color:#fff;border-color:transparent}
+.row .mini{color:var(--acc);display:inline-flex}.row .mini svg{width:15px;height:15px}
+.quote{background:rgba(124,58,237,.14);border-inline-start:3px solid var(--acc);border-radius:10px;padding:6px 9px;font-size:13px;margin-bottom:5px;opacity:.95}
+.bubble.me .quote{background:rgba(255,255,255,.18);border-color:#fbbf24}
+.reactrow{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+.react{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:13px;cursor:pointer;color:var(--txt)}
+.bubble.me .react{background:rgba(255,255,255,.9)}
+.pollopt{display:block;width:100%;text-align:right;margin-top:6px;padding:9px 11px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--txt);cursor:pointer;position:relative;overflow:hidden}
+.pollopt i{position:absolute;inset:0;background:rgba(168,85,247,.22);width:0}
+.pollopt span{position:relative;display:flex;justify-content:space-between}
+#replyBar,#pinBar{display:none;align-items:center;gap:9px;padding:9px 14px;background:var(--panel);border-top:1px solid var(--line);font-size:13px}
+#pinBar{border-top:0;border-bottom:1px solid var(--line);cursor:pointer}
+#replyBar.on,#pinBar.on{display:flex}
+.actgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.actbtn{display:flex;align-items:center;gap:9px;padding:13px;border-radius:16px;border:1.5px solid var(--line);background:var(--panel);color:var(--txt);font-weight:700;cursor:pointer;font-size:14px}
+.actbtn .ic{color:var(--acc)}
+body.fs-s .bubble{font-size:13.5px}body.fs-l .bubble{font-size:17.5px}
+.wall1 #msgs{background:linear-gradient(160deg,#ede9fe,#fdf2f8)}
+.wall2 #msgs{background:linear-gradient(160deg,#dbeafe,#ecfeff)}
+.wall3 #msgs{background:linear-gradient(160deg,#fef3c7,#ffedd5)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.qrimg{width:210px;height:210px;margin:0 auto;display:block;border-radius:18px;border:6px solid #fff;box-shadow:var(--shadow)}
 </style>
 </head>
 <body>
@@ -179,12 +204,12 @@ label{font-size:13px;color:var(--mut);font-weight:600}
   <button class="iconbtn" onclick="openSearch()" title="بحث"><span class="ic " data-ic="search"></span></button>
   <button class="iconbtn" onclick="openGroup()" title="مجموعة جديدة"><span class="ic " data-ic="group"></span></button>
  </header>
- <div class="list" id="chat-list"></div>
+ <div class="chipbar"><button class="chip on" onclick="chatFilter('all',this)">الكل</button><button class="chip" onclick="chatFilter('unread',this)">غير مقروء</button><button class="chip" onclick="chatFilter('archived',this)">المؤرشفة</button><button class="chip" onclick="openSaved()">المحفوظة</button><button class="chip" onclick="openStarred()">المميزة</button></div><div class="list" id="chat-list"></div>
  <button class="fab" onclick="openSearch()"><span class="ic " data-ic="edit"></span></button>
  <nav class="tabs">
   <button class="on" onclick="tab('chats',this)"><span class="ic " data-ic="chat"></span>المحادثات</button>
   <button onclick="tab('status',this)"><span class="ic " data-ic="status"></span>الحالات</button>
-  <button onclick="tab('settings',this)"><span class="ic " data-ic="settings"></span>الإعدادات</button>
+  <button onclick="tab('channels',this)"><span class="ic " data-ic="mega"></span>القنوات</button><button onclick="tab('settings',this)"><span class="ic " data-ic="settings"></span>الإعدادات</button>
  </nav>
 </section>
 
@@ -195,10 +220,20 @@ label{font-size:13px;color:var(--mut);font-weight:600}
  <nav class="tabs">
   <button onclick="tab('chats',this)"><span class="ic " data-ic="chat"></span>المحادثات</button>
   <button class="on" onclick="tab('status',this)"><span class="ic " data-ic="status"></span>الحالات</button>
-  <button onclick="tab('settings',this)"><span class="ic " data-ic="settings"></span>الإعدادات</button>
+  <button onclick="tab('channels',this)"><span class="ic " data-ic="mega"></span>القنوات</button><button onclick="tab('settings',this)"><span class="ic " data-ic="settings"></span>الإعدادات</button>
  </nav>
 </section>
 
+<section id="scr-channels" class="screen">
+ <header><h1>القنوات</h1><button class="iconbtn" onclick="openChannelNew()"><span class="ic" data-ic="plus"></span></button></header>
+ <div class="list" id="channel-list"></div>
+ <nav class="tabs">
+  <button onclick="tab('chats',this)"><span class="ic" data-ic="chat"></span>المحادثات</button>
+  <button onclick="tab('status',this)"><span class="ic" data-ic="status"></span>الحالات</button>
+  <button class="on" onclick="tab('channels',this)"><span class="ic" data-ic="mega"></span>القنوات</button>
+  <button onclick="tab('settings',this)"><span class="ic" data-ic="settings"></span>الإعدادات</button>
+ </nav>
+</section>
 <!-- SETTINGS -->
 <section id="scr-settings" class="screen">
  <header><h1>الإعدادات</h1></header>
@@ -215,6 +250,11 @@ label{font-size:13px;color:var(--mut);font-weight:600}
   <div class="switch"><span class="lbl"><span class="ic " data-ic="moon"></span>الوضع الليلي</span><input type="checkbox" id="theme-sw" style="width:auto;transform:scale(1.5)" onchange="toggleTheme(this.checked,event)"></div>
   <div class="switch"><span class="lbl"><span class="ic " data-ic="lock"></span>رقم موبايلك</span><span style="color:var(--mut)">مخفي دايمًا، الناس تشوف يوزرك بس</span></div>
   <div style="padding:16px;display:flex;flex-direction:column;gap:10px">
+    <button class="btn ghost" onclick="openMyQr()"><span class="ic" data-ic="qr"></span>كود QR والدعوة بتاعتي</button>
+    <button class="btn ghost" onclick="openSaved()"><span class="ic" data-ic="bookmark"></span>الرسائل المحفوظة</button>
+    <button class="btn ghost" onclick="openStarred()"><span class="ic" data-ic="star"></span>الرسائل المميزة</button>
+    <label>حجم الخط</label><select id="font-size" onchange="setFontSize(this.value)"><option value="s">صغير</option><option value="m">متوسط</option><option value="l">كبير</option></select>
+    <button class="btn ghost" onclick="setupAppLock()"><span class="ic" data-ic="shield"></span>قفل التطبيق برقم سري</button>
     <button class="btn ghost" onclick="checkAppUpdate()"><span class="ic" data-ic="refresh"></span>تحديث التطبيق</button>
     <div class="sub" style="font-size:13px">إصدار الواجهة <span id="app-ver"></span> — التحديث بيوصلك تلقائيًا أول ما تفتح التطبيق وانت متصل بالنت</div>
     <button class="btn ghost" onclick="logout()">تسجيل الخروج</button>
@@ -224,7 +264,7 @@ label{font-size:13px;color:var(--mut);font-weight:600}
  <nav class="tabs">
   <button onclick="tab('chats',this)"><span class="ic " data-ic="chat"></span>المحادثات</button>
   <button onclick="tab('status',this)"><span class="ic " data-ic="status"></span>الحالات</button>
-  <button class="on" onclick="tab('settings',this)"><span class="ic " data-ic="settings"></span>الإعدادات</button>
+  <button onclick="tab('channels',this)"><span class="ic " data-ic="mega"></span>القنوات</button><button class="on" onclick="tab('settings',this)"><span class="ic " data-ic="settings"></span>الإعدادات</button>
  </nav>
 </section>
 
@@ -238,13 +278,13 @@ label{font-size:13px;color:var(--mut);font-weight:600}
     <div id="chat-sub" style="font-size:12px;color:var(--mut)"></div>
   </div>
   <button class="iconbtn" id="btn-vcall" onclick="startCall('video')"><span class="ic " data-ic="video"></span></button>
-  <button class="iconbtn" id="btn-acall" onclick="startCall('voice')"><span class="ic " data-ic="phone"></span></button>
+  <button class="iconbtn" id="btn-acall" onclick="startCall('voice')"><span class="ic " data-ic="phone"></span></button><button class="iconbtn" onclick="chatMenu()"><span class="ic" data-ic="dots"></span></button>
  </header>
- <div id="msgs"></div>
+ <div id="pinBar" onclick="scrollPinned()"></div><div id="msgs"></div><div id="replyBar"></div>
  <div id="emojiBar"></div>
  <div class="composer">
   <button class="iconbtn" onclick="toggleEmoji()"><span class="ic " data-ic="smile"></span></button>
-  <button class="iconbtn" onclick="document.getElementById('chat-photo').click()"><span class="ic " data-ic="camera"></span></button>
+  <button class="iconbtn" onclick="attachMenu()"><span class="ic" data-ic="plus"></span></button><button class="iconbtn" onclick="document.getElementById('chat-photo').click()"><span class="ic " data-ic="camera"></span></button>
   <input type="file" id="chat-photo" accept="image/*" hidden onchange="sendPhoto(this)">
   <textarea id="in-msg" rows="1" placeholder="اكتب رسالة..." oninput="onTyping()"></textarea>
   <button class="sendbtn" id="btn-send" onclick="sendOrRecord()"><span class="ic " data-ic="mic"></span></button>
@@ -301,7 +341,7 @@ label{font-size:13px;color:var(--mut);font-weight:600}
  </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="modal" id="modal-generic"><div class="card"><h2 id="gen-title"></h2><div id="gen-body" style="display:flex;flex-direction:column;gap:11px"></div><button class="btn ghost" onclick="closeModal('modal-generic')">إغلاق</button></div></div><div class="toast" id="toast"></div>
 
 <script>
 const API = "https://raselny-api.yazeedttv1.workers.dev";
@@ -313,7 +353,7 @@ let knownUnread = {}, firstListLoad = true;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-const APP_VERSION = 2;
+const APP_VERSION = 3;
 const ICON_PATHS = {
  logo:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.6"/>',
  mail:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m2 7 10 7L22 7"/>',
@@ -341,6 +381,29 @@ const ICON_PATHS = {
  crown:'<path d="m2 18 1.5-9L9 13l3-7 3 7 5.5-4L22 18Z"/><path d="M4 21h16"/>',
  refresh:'<path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/>',
  image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+
+ pin:'<path d="M12 17v5M9 3h6l-1 7 3 3H7l3-3z"/>',
+ archive:'<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
+ bell:'<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',
+ belloff:'<path d="M13.7 21a2 2 0 0 1-3.4 0M18.6 13.9c-.5-.9-.6-2.1-.6-5.9a6 6 0 0 0-9.3-5M6.3 6.3C6.1 7.1 6 8 6 8c0 7-3 9-3 9h14M2 2l20 20"/>',
+ star:'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z"/>',
+ reply:'<path d="m9 17-5-5 5-5M4 12h9a7 7 0 0 1 7 7v1"/>',
+ forward:'<path d="m15 17 5-5-5-5M20 12h-9a7 7 0 0 0-7 7v1"/>',
+ trash:'<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>',
+ chart:'<path d="M3 3v18h18M8 17v-6M13 17V7M18 17v-9"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/>',
+ shield:'<path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/>',
+ bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',
+ dots:'<circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>',
+ mega:'<path d="m3 11 14-6v14L3 13zM7 13v6a2 2 0 0 0 4 0v-5"/>',
+ palette:'<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r=".8"/><circle cx="12" cy="7" r=".8"/><circle cx="16" cy="10" r=".8"/><path d="M12 21c4 0 9-2.5 9-9"/>',
+ download:'<path d="M12 3v12m0 0 4-4m-4 4-4-4M4 21h16"/>',
+ block:'<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
+ flag:'<path d="M5 21V4c4-2 8 2 14 0v9c-6 2-10-2-14 0"/>',
+ timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+ copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
  warn:'<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>'
 };
 const ic = (name, cls="") => `<span class="ic ${cls}"><svg viewBox="0 0 24 24">${ICON_PATHS[name]||""}</svg></span>`;
@@ -932,6 +995,338 @@ if (token && me) {
   api("/api/me").then(j => { me = j.me; localStorage.setItem("raselny_me", JSON.stringify(me)); enterApp(); })
     .catch(() => { show("scr-login"); });
 } else show("scr-phone");
+// ===== v3 feature layer =====
+let chatFilterMode="all", allChats=[], msgCache={}, replyTo=null, editingMsg=null;
+let sendQueue=JSON.parse(localStorage.getItem("raselny_queue")||"[]");
+const prefsOf=c=>c.prefs||{};
+function genModal(title,html){$("gen-title").innerHTML=title;$("gen-body").innerHTML=html;$("modal-generic").classList.add("on");paintIcons($("gen-body"));}
+function chatFilter(m,btn){chatFilterMode=m;document.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));btn.classList.add("on");renderChats();}
+const _loadChats=loadChats;
+loadChats=async function(){try{const j=await api("/api/chats");allChats=j.chats||[];
+  allChats.sort((a,b)=>((prefsOf(b).pinned?1:0)-(prefsOf(a).pinned?1:0))||b.lastAt-a.lastAt);
+  try{localStorage.setItem("raselny_chats_cache",JSON.stringify(allChats.slice(0,30)));}catch(e){}
+  renderChats();
+  for(const c of allChats){const prev=knownUnread[c.id]||0;
+    if(!firstListLoad&&c.unread>prev&&!prefsOf(c).muted&&(!currentChat||currentChat.id!==c.id))
+      notify(c.title,c.lastType==="photo"?"صورة":c.lastType==="voice"?"رسالة صوتية":c.lastBody);
+    knownUnread[c.id]=c.unread;}
+  firstListLoad=false;
+ }catch(e){if(/سجّل/.test(e.message))logout();}};
+function renderChats(){const el=$("chat-list");if(!el)return;
+ let list=allChats.filter(c=>chatFilterMode==="archived"?prefsOf(c).archived:chatFilterMode==="unread"?(c.unread>0&&!prefsOf(c).archived):!prefsOf(c).archived);
+ if(!list.length){el.innerHTML=`<div class="empty">${ic("chat")}<br>${chatFilterMode==="archived"?"مفيش محادثات مؤرشفة":chatFilterMode==="unread"?"كله مقروء":"لسه مفيش محادثات"}<br>يوزرك: <b dir="ltr">@${esc(me?me.username:"")}</b></div>`;return;}
+ el.innerHTML=list.map(c=>{const p=prefsOf(c);const draft=localStorage.getItem("draft_"+c.id)||"";
+  return `<div class="row" data-chat="${c.id}" onclick='openChat(${JSON.stringify(c.id)},${JSON.stringify(c.title)},${JSON.stringify(c.type)},${JSON.stringify(c.peer)})' oncontextmenu='event.preventDefault();chatRowMenu(${JSON.stringify(c.id)})'>
+  ${avatarHtml(c.peer||{name:c.title,avatar:c.avatar})}
+  <div class="grow"><div class="name">${esc(c.title)} ${c.type==="group"?ic("group","sm"):c.type==="channel"?ic("mega","sm"):c.type==="saved"?ic("bookmark","sm"):""} ${p.pinned?`<span class="mini">${ic("pin")}</span>`:""} ${p.muted?`<span class="mini">${ic("belloff")}</span>`:""}</div>
+  <div class="last">${c.typing?'<span class="typing">بيكتب الآن...</span>':draft?`<span style="color:var(--danger)">مسودة: </span>${esc(draft)}`:(c.lastType==="photo"?ic("image","sm")+"صورة":c.lastType==="voice"?ic("mic","sm")+"رسالة صوتية":c.lastType==="poll"?ic("chart","sm")+"استطلاع":esc(c.lastBody||"ابدأ المحادثة"))}</div></div>
+  <div style="text-align:center"><div class="time">${fmtTime(c.lastAt)}</div>${c.unread?`<div class="badge" style="margin-top:5px">${c.unread}</div>`:""}</div></div>`;}).join("");
+ // swipe: right=archive toggle, left=mute toggle (touch)
+ el.querySelectorAll(".row[data-chat]").forEach(r=>{let x0=null;
+  r.addEventListener("touchstart",e=>x0=e.touches[0].clientX,{passive:true});
+  r.addEventListener("touchend",e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;
+   if(dx>90)togglePref(r.dataset.chat,"archived");else if(dx<-90)togglePref(r.dataset.chat,"muted");},{passive:true});
+  let lp;r.addEventListener("touchstart",()=>lp=setTimeout(()=>chatRowMenu(r.dataset.chat),550),{passive:true});
+  r.addEventListener("touchend",()=>clearTimeout(lp));});
+}
+async function togglePref(chatId,key){const c=allChats.find(x=>x.id===chatId);if(!c)return;
+ const p={...prefsOf(c)};p[key]=!p[key];
+ try{await api(`/api/chats/${chatId}/prefs`,"POST",p);c.prefs=p;renderChats();
+  toast(key==="archived"?(p.archived?"اتأرشفت":"رجعت من الأرشيف"):key==="muted"?(p.muted?"اتكتمت":"اتلغى الكتم"):key==="pinned"?(p.pinned?"اتثبتت":"اتلغى التثبيت"):"اتحفظ");}
+ catch(e){toast(e.message);}}
+function chatRowMenu(chatId){const c=allChats.find(x=>x.id===chatId);if(!c)return;const p=prefsOf(c);
+ genModal(esc(c.title),`<div class="actgrid">
+ <button class="actbtn" onclick="closeModal('modal-generic');togglePref('${chatId}','pinned')">${ic("pin")}${p.pinned?"إلغاء التثبيت":"تثبيت المحادثة"}</button>
+ <button class="actbtn" onclick="closeModal('modal-generic');togglePref('${chatId}','archived')">${ic("archive")}${p.archived?"إلغاء الأرشفة":"أرشفة"}</button>
+ <button class="actbtn" onclick="closeModal('modal-generic');togglePref('${chatId}','muted')">${ic(p.muted?"bell":"belloff")}${p.muted?"إلغاء الكتم":"كتم الإشعارات"}</button>
+ <button class="actbtn" onclick="closeModal('modal-generic');markUnread('${chatId}')">${ic("mail")}تعليم كغير مقروء</button></div>`);}
+async function markUnread(chatId){try{await api(`/api/chats/${chatId}/prefs`,"POST",{markedUnread:true});loadChats();}catch(e){toast(e.message);}}
+// open chat: drafts, wallpaper, pinned
+const _openChat=openChat;
+openChat=function(id,title,type,peer){_openChat(id,title,type,peer);msgCache={};replyTo=null;editingMsg=null;renderReplyBar();
+ const c=allChats.find(x=>x.id===id);const p=c?prefsOf(c):{};
+ document.body.className=document.body.className.replace(/wall\d/g,"").trim();
+ if(p.wallpaper)document.body.classList.add("wall"+p.wallpaper);
+ $("in-msg").value=localStorage.getItem("draft_"+id)||"";onTyping();
+ $("btn-acall").style.display=$("btn-vcall").style.display=(type==="dm")?"":"none";
+ if(type==="channel")$("chat-sub").textContent="قناة";if(type==="saved")$("chat-sub").textContent="رسائلك المحفوظة";
+ flushQueue();};
+const _closeChat=closeChat;
+closeChat=function(){if(currentChat)localStorage.setItem("draft_"+currentChat.id,$("in-msg").value||"");
+ document.body.className=document.body.className.replace(/wall\d/g,"").trim();_closeChat();};
+// richer messages
+appendMsg=function(m){msgCache[m.id]=m;const mine=m.senderId===me.id;
+ const div=document.createElement("div");div.className="bubble "+(mine?"me":"them");
+ div.dataset.mid=m.id;div.dataset.mine=mine?"1":"";
+ let inner="";
+ if(!mine&&currentChat.type==="group")inner+=`<div class="who">${esc(m.senderName)} <span dir="ltr">@${esc(m.username)}</span></div>`;
+ if(m.forwarded)inner+=`<div style="font-size:11px;opacity:.75">${ic("forward","sm")} مُعاد توجيهها</div>`;
+ if(m.replyTo&&msgCache[m.replyTo])inner+=`<div class="quote">${esc((msgCache[m.replyTo].body||"رسالة").slice(0,90))}</div>`;
+ else if(m.replyTo)inner+=`<div class="quote">رد على رسالة</div>`;
+ if(m.deleted)inner+=`<div style="opacity:.7;font-style:italic">اتحذفت الرسالة</div>`;
+ else if(m.poll){const poll=typeof m.poll==="string"?JSON.parse(m.poll):m.poll;
+   const votes=poll.votes||{};const total=Object.keys(votes).length;
+   inner+=`<div><b>${ic("chart","sm")} ${esc(poll.question)}</b>`+poll.options.map((o,i)=>{
+     const n=Object.values(votes).filter(v=>v===i).length;const pct=total?Math.round(n*100/total):0;
+     return `<button class="pollopt" onclick="votePoll(${m.id},${i})"><i style="width:${pct}%"></i><span><b>${esc(o)}${votes[me.id]===i?" ✓":""}</b><b>${pct}%</b></span></button>`;}).join("")
+     +`<div style="font-size:11px;opacity:.75;margin-top:5px">${total} صوت</div></div>`;}
+ else if(m.type==="photo")inner+=`<img loading="lazy" decoding="async" src="${m.media}">`+(m.body?`<div>${esc(m.body)}</div>`:"");
+ else if(m.type==="voice")inner+=`<audio controls preload="none" src="${m.media}"></audio><button class="react" onclick="voiceSpeed(this)">1x</button>`;
+ else inner+=`<div>${esc(m.body).replace(/\n/g,"<br>")}</div>`;
+ const reacts=m.reactions?(typeof m.reactions==="string"?JSON.parse(m.reactions):m.reactions):{};
+ const counts={};Object.values(reacts).forEach(e=>counts[e]=(counts[e]||0)+1);
+ if(Object.keys(counts).length)inner+=`<div class="reactrow">`+Object.entries(counts).map(([e,n])=>`<button class="react" onclick="reactMsg(${m.id},'${e}')">${e} ${n}</button>`).join("")+`</div>`;
+ inner+=`<div class="meta">${m.scheduledAt&&m.scheduledAt>Date.now()?ic("clock","sm")+" مجدولة ":""}${m.editedAt?"اتعدلت · ":""}${fmtTime(m.created)} ${mine?`<span class="ticks">${ic("checks")}</span>`:""}</div>`;
+ div.innerHTML=inner;
+ div.addEventListener("click",e=>{if(e.target.closest("audio,button,img"))return;msgActions(m.id);});
+ let lp;div.addEventListener("touchstart",()=>lp=setTimeout(()=>msgActions(m.id),500),{passive:true});
+ div.addEventListener("touchend",()=>clearTimeout(lp));
+ const box=$("msgs");box.appendChild(div);
+ while(box.children.length>220)box.removeChild(box.firstChild);
+ if(m.pinned)showPinBar(m);};
+function showPinBar(m){const b=$("pinBar");b.classList.add("on");b.dataset.mid=m.id;
+ b.innerHTML=`${ic("pin","sm")}<span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.body||"رسالة مثبتة")}</span>`;}
+function scrollPinned(){const id=$("pinBar").dataset.mid;const el=document.querySelector(`.bubble[data-mid="${id}"]`);
+ if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.style.outline="2px solid var(--orange)";setTimeout(()=>el.style.outline="",1600);}}
+function voiceSpeed(btn){const a=btn.parentElement.querySelector("audio");const rates=[1,1.5,2,0.75];
+ const next=rates[(rates.indexOf(a.playbackRate)+1)%rates.length];a.playbackRate=next;btn.textContent=next+"x";}
+function msgActions(mid){const m=msgCache[mid];if(!m)return;const mine=m.senderId===me.id;
+ genModal("الرسالة",`<div class="reactrow" style="font-size:20px">${["❤️","😂","👍","😮","😢","🙏"].map(e=>`<button class="react" style="font-size:19px;padding:5px 11px" onclick="reactMsg(${mid},'${e}')">${e}</button>`).join("")}</div>
+ <div class="actgrid">
+ <button class="actbtn" onclick="startReply(${mid})">${ic("reply")}رد</button>
+ <button class="actbtn" onclick="forwardMsg(${mid})">${ic("forward")}إعادة توجيه</button>
+ <button class="actbtn" onclick="starMsg(${mid})">${ic("star")}تمييز</button>
+ <button class="actbtn" onclick="pinMsg(${mid})">${ic("pin")}${m.pinned?"إلغاء التثبيت":"تثبيت"}</button>
+ ${mine&&m.type==="text"&&!m.deleted?`<button class="actbtn" onclick="editMsg(${mid})">${ic("edit")}تعديل</button>`:""}
+ ${mine&&!m.deleted?`<button class="actbtn" onclick="deleteMsg(${mid})">${ic("trash")}حذف عند الكل</button>`:""}
+ <button class="actbtn" onclick="copyMsg(${mid})">${ic("copy")}نسخ</button>
+ <button class="actbtn" onclick="msgInfo(${mid})">${ic("info")}معلومات</button></div>`);}
+async function msgApi(mid,action,body){try{await api(`/api/chats/${currentChat.id}/messages/${mid}/${action}`,"POST",body||{});
+ closeModal("modal-generic");lastMsgId=0;$("msgs").innerHTML="";msgCache={};await loadMessages(false);}catch(e){toast(e.message);}}
+function reactMsg(mid,e){msgApi(mid,"react",{emoji:e});}
+function starMsg(mid){msgApi(mid,"star",{}).then(()=>toast("اتميزت الرسالة"));}
+function pinMsg(mid){msgApi(mid,"pin",{});}
+function deleteMsg(mid){if(confirm("تحذف الرسالة عند الكل؟"))msgApi(mid,"delete",{});}
+async function votePoll(mid,i){try{await api(`/api/chats/${currentChat.id}/messages/${mid}/vote`,"POST",{option:i});
+ lastMsgId=0;$("msgs").innerHTML="";msgCache={};loadMessages(false);}catch(e){toast(e.message);}}
+function copyMsg(mid){const m=msgCache[mid];if(navigator.clipboard)navigator.clipboard.writeText(m.body||"");
+ closeModal("modal-generic");toast("اتنسخت");}
+function msgInfo(mid){const m=msgCache[mid];
+ genModal("معلومات الرسالة",`<div class="sub" style="text-align:right">اتبعتت: ${fmtTime(m.created)}<br>${m.senderId===me.id?(mid<=readUpTo?"الحالة: اتقرت ✓✓":"الحالة: وصلت ✓"):"من: "+esc(m.senderName)}${m.editedAt?"<br>اتعدلت: "+fmtTime(m.editedAt):""}</div>`);}
+function startReply(mid){replyTo=mid;editingMsg=null;closeModal("modal-generic");renderReplyBar();$("in-msg").focus();}
+function editMsg(mid){editingMsg=mid;replyTo=null;$("in-msg").value=msgCache[mid].body||"";
+ closeModal("modal-generic");renderReplyBar();onTyping();$("in-msg").focus();}
+function renderReplyBar(){const b=$("replyBar");if(!b)return;
+ if(replyTo&&msgCache[replyTo]){b.classList.add("on");
+  b.innerHTML=`${ic("reply","sm")}<span style="flex:1">رد على: ${esc((msgCache[replyTo].body||"رسالة").slice(0,70))}</span><button class="link" onclick="replyTo=null;renderReplyBar()">إلغاء</button>`;}
+ else if(editingMsg){b.classList.add("on");
+  b.innerHTML=`${ic("edit","sm")}<span style="flex:1">بتعدّل رسالتك</span><button class="link" onclick="editingMsg=null;$('in-msg').value='';renderReplyBar();onTyping()">إلغاء</button>`;}
+ else{b.classList.remove("on");b.innerHTML="";}}
+function forwardMsg(mid){const m=msgCache[mid];
+ genModal("إعادة توجيه إلى",allChats.filter(c=>!prefsOf(c).archived).map(c=>
+  `<div class="row" onclick="doForward('${c.id}',${mid})">${avatarHtml(c.peer||{name:c.title,avatar:c.avatar},"sm")}<div class="grow"><div class="name">${esc(c.title)}</div></div></div>`).join("")||'<div class="empty">مفيش محادثات</div>');}
+async function doForward(chatId,mid){const m=msgCache[mid];
+ try{await api(`/api/chats/${chatId}/send`,"POST",{type:m.type,body:m.body||"",media:m.media||"",forwarded:true});
+  closeModal("modal-generic");toast("اتوجّهت");}catch(e){toast(e.message);}}
+// send with reply/edit/offline queue/schedule/disappear
+const _sendOrRecord=sendOrRecord;
+sendOrRecord=async function(){const text=$("in-msg").value.trim();
+ if(editingMsg&&text){const mid=editingMsg;editingMsg=null;$("in-msg").value="";renderReplyBar();onTyping();
+   try{await api(`/api/chats/${currentChat.id}/messages/${mid}/edit`,"POST",{body:text});
+    lastMsgId=0;$("msgs").innerHTML="";msgCache={};loadMessages(true);}catch(e){toast(e.message);}return;}
+ if(text){$("in-msg").value="";localStorage.removeItem("draft_"+currentChat.id);onTyping();
+   const payload={type:"text",body:text,replyTo:replyTo||undefined,
+     expiresInSec:(allChats.find(c=>c.id===currentChat.id)&&prefsOf(allChats.find(c=>c.id===currentChat.id)).disappearSec)||undefined};
+   replyTo=null;renderReplyBar();
+   try{await api(`/api/chats/${currentChat.id}/send`,"POST",payload);loadMessages(true);}
+   catch(e){sendQueue.push({chatId:currentChat.id,payload,at:Date.now()});
+     localStorage.setItem("raselny_queue",JSON.stringify(sendQueue));
+     toast("مفيش نت، الرسالة في الانتظار وهتتبعت لوحدها");}}
+ else toggleRecord();};
+async function flushQueue(){if(!sendQueue.length||!navigator.onLine)return;const q=[...sendQueue];sendQueue=[];
+ for(const item of q){try{await api(`/api/chats/${item.chatId}/send`,"POST",item.payload);}
+  catch(e){sendQueue.push(item);}}
+ localStorage.setItem("raselny_queue",JSON.stringify(sendQueue));
+ if(currentChat)loadMessages(true);}
+window.addEventListener("online",flushQueue);
+// attach menu: poll, schedule, disappearing
+function attachMenu(){genModal("إرفاق",`<div class="actgrid">
+ <button class="actbtn" onclick="newPoll()">${ic("chart")}استطلاع رأي</button>
+ <button class="actbtn" onclick="scheduleMsg()">${ic("clock")}رسالة مجدولة</button>
+ <button class="actbtn" onclick="disappearMenu()">${ic("timer")}رسائل مختفية</button>
+ <button class="actbtn" onclick="searchInChat()">${ic("search")}بحث في المحادثة</button>
+ <button class="actbtn" onclick="exportChat()">${ic("download")}تصدير المحادثة</button>
+ <button class="actbtn" onclick="wallpaperMenu()">${ic("palette")}خلفية المحادثة</button></div>`);}
+function newPoll(){genModal("استطلاع جديد",`<input id="poll-q" placeholder="السؤال">
+ <textarea id="poll-opts" rows="4" placeholder="كل اختيار في سطر"></textarea>
+ <button class="btn" onclick="sendPoll()">نشر الاستطلاع</button>`);}
+async function sendPoll(){const q=$("poll-q").value.trim();
+ const options=$("poll-opts").value.split("\n").map(s=>s.trim()).filter(Boolean);
+ if(!q||options.length<2){toast("اكتب سؤال واختيارين على الأقل");return;}
+ try{await api(`/api/chats/${currentChat.id}/send`,"POST",{type:"poll",body:q,poll:{question:q,options}});
+  closeModal("modal-generic");loadMessages(true);}catch(e){toast(e.message);}}
+function scheduleMsg(){genModal("رسالة مجدولة",`<textarea id="sched-text" rows="3" placeholder="الرسالة"></textarea>
+ <label>تتبعت إمتى؟</label><input id="sched-at" type="datetime-local">
+ <button class="btn" onclick="sendScheduled()">جدولة</button>`);}
+async function sendScheduled(){const text=$("sched-text").value.trim();const at=new Date($("sched-at").value).getTime();
+ if(!text||!at||at<Date.now()){toast("اكتب الرسالة واختار وقت جاي");return;}
+ try{await api(`/api/chats/${currentChat.id}/send`,"POST",{type:"text",body:text,scheduledAt:at});
+  closeModal("modal-generic");toast("اتجدولت لـ "+fmtTime(at));loadMessages(true);}catch(e){toast(e.message);}}
+function disappearMenu(){genModal("رسائل مختفية",`<div class="sub">الرسائل الجديدة تختفي بعد:</div>
+ <div class="actgrid">${[[0,"إيقاف"],[3600,"ساعة"],[86400,"يوم"],[604800,"أسبوع"]].map(([v,l])=>
+ `<button class="actbtn" onclick="setDisappear(${v})">${ic("timer")}${l}</button>`).join("")}</div>`);}
+async function setDisappear(sec){try{await api(`/api/chats/${currentChat.id}/prefs`,"POST",{disappearSec:sec});
+ const c=allChats.find(x=>x.id===currentChat.id);if(c)c.prefs={...prefsOf(c),disappearSec:sec};
+ closeModal("modal-generic");toast(sec?"الرسائل هتختفي بعد المدة دي":"اتلغى الاختفاء");}catch(e){toast(e.message);}}
+function wallpaperMenu(){genModal("خلفية المحادثة",`<div class="actgrid">
+ ${[[0,"الافتراضية"],[1,"بنفسجي وردي"],[2,"أزرق"],[3,"دافئة"]].map(([v,l])=>
+ `<button class="actbtn" onclick="setWallpaper(${v})">${ic("palette")}${l}</button>`).join("")}</div>`);}
+async function setWallpaper(v){try{await api(`/api/chats/${currentChat.id}/prefs`,"POST",{wallpaper:v});
+ const c=allChats.find(x=>x.id===currentChat.id);if(c)c.prefs={...prefsOf(c),wallpaper:v};
+ document.body.className=document.body.className.replace(/wall\d/g,"").trim();
+ if(v)document.body.classList.add("wall"+v);closeModal("modal-generic");}catch(e){toast(e.message);}}
+function searchInChat(){genModal("بحث في المحادثة",`<input id="inchat-q" placeholder="ابحث..." oninput="doSearchInChat()">
+ <div id="inchat-results"></div>`);}
+function doSearchInChat(){const q=$("inchat-q").value.trim();const box=$("inchat-results");
+ const hits=Object.values(msgCache).filter(m=>(m.body||"").includes(q)&&q);
+ box.innerHTML=hits.length?hits.map(m=>`<div class="row" onclick="closeModal('modal-generic');jumpMsg(${m.id})"><div class="grow"><div class="last">${esc(m.body)}</div><div class="time">${fmtTime(m.created)}</div></div></div>`).join("")
+ :'<div class="empty">مفيش نتائج في الرسائل المحملة</div>';}
+function jumpMsg(id){const el=document.querySelector(`.bubble[data-mid="${id}"]`);
+ if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.style.outline="2px solid var(--orange)";setTimeout(()=>el.style.outline="",1600);}}
+function exportChat(){const lines=Object.values(msgCache).sort((a,b)=>a.id-b.id)
+ .map(m=>`[${fmtTime(m.created)}] ${m.senderName||""}: ${m.deleted?"(محذوفة)":m.body||m.type}`).join("\n");
+ const blob=new Blob([lines],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download="raselny-"+currentChat.title+".txt";a.click();
+ closeModal("modal-generic");toast("اتصدّرت المحادثة");}
+// chat menu: info/search/export/block/report/invite
+function chatMenu(){const isGroup=currentChat.type==="group",isDm=currentChat.type==="dm";
+ genModal(esc(currentChat.title),`<div class="actgrid">
+ <button class="actbtn" onclick="closeModal('modal-generic');chatInfo()">${ic("info")}المعلومات</button>
+ <button class="actbtn" onclick="searchInChat()">${ic("search")}بحث هنا</button>
+ <button class="actbtn" onclick="exportChat()">${ic("download")}تصدير</button>
+ <button class="actbtn" onclick="wallpaperMenu()">${ic("palette")}الخلفية</button>
+ ${isGroup?`<button class="actbtn" onclick="groupInvite()">${ic("qr")}رابط دعوة</button>`:""}
+ ${isDm?`<button class="actbtn" onclick="blockUser()">${ic("block")}حظر</button>
+ <button class="actbtn" onclick="reportUser()">${ic("flag")}إبلاغ</button>`:""}</div>`);}
+async function groupInvite(){try{const j=await api(`/api/chats/${currentChat.id}/invite`,"POST",{});
+ const link="راسلني: انضم لمجموعة "+currentChat.title+" بالكود "+j.code;
+ genModal("دعوة المجموعة",`<div class="sub">ابعت الكود ده لأي حد عنده راسلني، يدخله من القنوات/المجموعات:</div>
+ <div class="demo" dir="ltr">${esc(j.code)}</div>
+ <button class="btn" onclick="shareText(${JSON.stringify(link)})">${ic("forward","sm")}مشاركة الدعوة</button>`);}
+ catch(e){toast(e.message);}}
+async function blockUser(){if(!confirm("تحظر "+currentChat.title+"؟ مش هيقدر يراسلك."))return;
+ try{await api("/api/block","POST",{username:currentChat.peer.username,block:true});
+  closeModal("modal-generic");toast("اتحظر");closeChat();}catch(e){toast(e.message);}}
+async function reportUser(){const reason=prompt("سبب الإبلاغ:");if(!reason)return;
+ try{await api("/api/report","POST",{username:currentChat.peer.username,reason});
+  closeModal("modal-generic");toast("وصل إبلاغك، شكرًا");}catch(e){toast(e.message);}}
+function shareText(t){if(window.AndroidApp&&AndroidApp.share)AndroidApp.share(t);
+ else if(navigator.share)navigator.share({text:t});else{navigator.clipboard&&navigator.clipboard.writeText(t);toast("اتنسخ");}}
+// saved / starred / QR / channels
+async function openSaved(){try{const j=await api("/api/chats/self","POST",{});
+ openChat(j.chatId,"الرسائل المحفوظة","saved",null);}catch(e){toast(e.message);}}
+async function openStarred(){try{const j=await api("/api/starred");
+ genModal("الرسائل المميزة",(j.messages||[]).length?j.messages.map(m=>
+  `<div class="row"><div class="grow"><div class="name">${esc(m.senderName||"")}</div><div class="last">${esc(m.body||m.type)}</div><div class="time">${fmtTime(m.created)}</div></div></div>`).join("")
+  :'<div class="empty">لسه مفيش رسائل مميزة<br>دوس على أي رسالة واختار تمييز</div>');}
+ catch(e){toast(e.message);}}
+function openMyQr(){const link="https://raselny.app/@"+me.username;
+ genModal("كود QR بتاعي",`<img class="qrimg" src="https://api.qrserver.com/v1/create-qr-code/?size=420x420&data=${encodeURIComponent(link)}" alt="QR">
+ <div class="sub" dir="ltr">@${esc(me.username)}</div>
+ <button class="btn" onclick="shareText('راسلني على تطبيق راسلني باليوزر @${esc(me.username)}')">${ic("forward","sm")}مشاركة دعوة</button>
+ <button class="btn ghost" onclick="scanQr()">${ic("camera","sm")}مسح كود حد</button>`);}
+async function scanQr(){try{
+ if(!("BarcodeDetector" in window)){toast("المسح مش مدعوم على الجهاز ده، ابحث باليوزر");return;}
+ const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+ genModal("وجّه الكاميرا للكود",`<video id="qr-video" autoplay playsinline style="width:100%;border-radius:16px"></video>`);
+ $("qr-video").srcObject=stream;const det=new BarcodeDetector({formats:["qr_code"]});
+ const iv=setInterval(async()=>{try{const codes=await det.detect($("qr-video"));
+   if(codes.length){clearInterval(iv);stream.getTracks().forEach(t=>t.stop());
+     const m=String(codes[0].rawValue).match(/@([a-zA-Z][a-zA-Z0-9_.]{2,19})/);
+     closeModal("modal-generic");if(m)startDm(m[1]);else toast("الكود مش بتاع راسلني");}}
+  catch(e){}},600);
+ setTimeout(()=>{clearInterval(iv);stream.getTracks().forEach(t=>t.stop());},30000);
+}catch(e){toast("محتاج إذن الكاميرا للمسح");}}
+const _tab=tab;
+tab=function(which,btn){if(which==="channels"){show("scr-channels");loadChannels();return;}_tab(which,btn);};
+async function loadChannels(){try{const j=await api("/api/channels");const el=$("channel-list");
+ el.innerHTML=(j.channels||[]).length?j.channels.map(c=>`<div class="row">
+  ${avatarHtml({name:c.name,avatar:c.avatar})}
+  <div class="grow" onclick='openChat(${JSON.stringify(c.id)},${JSON.stringify(c.name)},"channel",null)'>
+   <div class="name">${esc(c.name)} ${ic("mega","sm")}</div>
+   <div class="last">${esc(c.description||"")} · ${c.followers||0} متابع</div></div>
+  <button class="chip ${c.joined?"on":""}" onclick="followChannel('${c.id}')">${c.joined?"بتتابع":"تابع"}</button></div>`).join("")
+  :`<div class="empty">${ic("mega")}<br>لسه مفيش قنوات<br>دوس + واعمل قناتك</div>`;
+ }catch(e){toast(e.message);}}
+async function followChannel(id){try{await api(`/api/channels/${id}/follow`,"POST",{});loadChannels();loadChats();}
+ catch(e){toast(e.message);}}
+function openChannelNew(){genModal("قناة جديدة",`<input id="chan-name" placeholder="اسم القناة">
+ <input id="chan-desc" placeholder="وصف قصير">
+ <button class="btn" onclick="createChannel()">إنشاء القناة</button>
+ <label>أو انضم لمجموعة بكود دعوة</label><input id="join-code" placeholder="كود الدعوة" dir="ltr" style="text-align:left">
+ <button class="btn ghost" onclick="joinGroupCode()">انضمام للمجموعة</button>`);}
+async function createChannel(){try{const j=await api("/api/channels/create","POST",
+ {name:$("chan-name").value,description:$("chan-desc").value});
+ closeModal("modal-generic");toast("اتعملت القناة");openChat(j.chatId||j.id,$("chan-name").value,"channel",null);}
+ catch(e){toast(e.message);}}
+async function joinGroupCode(){try{const j=await api("/api/groups/join","POST",{code:$("join-code").value.trim()});
+ closeModal("modal-generic");toast("انضميت للمجموعة");openChat(j.chatId,j.name||"مجموعة","group",null);}
+ catch(e){toast(e.message);}}
+// global search: users + messages
+const _doSearch=doSearch;
+doSearch=function(){clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{
+ const q=$("in-search").value.trim();if(q.length<2){$("search-results").innerHTML="";return;}
+ try{const j=await api("/api/search?q="+encodeURIComponent(q));
+  let html=(j.users||[]).map(u=>`<div class="row" onclick="startDm('${esc(u.username)}')">${avatarHtml(u)}
+   <div class="grow"><div class="name">${esc(u.name)}</div><div class="last" dir="ltr" style="text-align:right">@${esc(u.username)}</div></div></div>`).join("");
+  html+=(j.messages||[]).map(m=>`<div class="row" onclick="closeModal('modal-search');openChat('${m.chatId}','${esc(m.chatTitle||"محادثة")}','${m.chatType||"dm"}',null)">
+   <div class="grow"><div class="name">${esc(m.senderName||"")}</div><div class="last">${esc(m.body||"")}</div></div></div>`).join("");
+  $("search-results").innerHTML=html||'<div class="empty">مفيش نتائج</div>';
+ }catch(e){_doSearch();}},300);};
+// font size + app lock
+function setFontSize(v){localStorage.setItem("raselny_font",v);
+ document.body.classList.remove("fs-s","fs-l");if(v!=="m")document.body.classList.add("fs-"+v);}
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));
+ return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function setupAppLock(){const cur=localStorage.getItem("raselny_lock");
+ if(cur){if(confirm("قفل التطبيق شغال. تلغيه؟")){localStorage.removeItem("raselny_lock");toast("اتلغى القفل");}return;}
+ const pin=prompt("اختار رقم سري من 4 أرقام لقفل التطبيق:");if(!pin)return;
+ if(!/^\d{4,8}$/.test(pin)){toast("الرقم من 4 لـ8 أرقام");return;}
+ localStorage.setItem("raselny_lock",await sha("raselny:"+pin));toast("اتفعّل قفل التطبيق");}
+window.onLockResult=function(ok,reason){if(ok){sessionStorage.setItem("raselny_unlocked","1");
+  document.querySelectorAll(".screen").forEach(s=>s.style.visibility="");toast("اتفتح القفل");}
+ else askPin();};
+async function askPin(){const pin=prompt("راسلني مقفول. اكتب الرقم السري:");
+ if(pin&&await sha("raselny:"+pin)===localStorage.getItem("raselny_lock")){
+   sessionStorage.setItem("raselny_unlocked","1");
+   document.querySelectorAll(".screen").forEach(s=>s.style.visibility="");}
+ else{toast("الرقم غلط");setTimeout(askPin,600);}}
+function checkAppLock(){if(!localStorage.getItem("raselny_lock")||sessionStorage.getItem("raselny_unlocked"))return;
+ document.querySelectorAll(".screen").forEach(s=>s.style.visibility="hidden");
+ if(window.AndroidApp&&AndroidApp.lockAuthenticate)AndroidApp.lockAuthenticate();else askPin();}
+// drafts autosave + typing debounce
+$("in-msg").addEventListener("input",()=>{if(currentChat)
+ localStorage.setItem("draft_"+currentChat.id,$("in-msg").value);});
+// adaptive polling via delta sync
+let syncSince=Date.now(),pollDelay=2500;
+startPolling=function(){stopPolling();
+ const tick=async()=>{if(document.hidden){listTimer=setTimeout(tick,8000);return;}
+  try{const j=await api("/api/sync?since="+syncSince);syncSince=j.serverTime||Date.now();
+   const changed=j.chatsChanged||[];
+   if($("scr-main").classList.contains("on")&&changed.length)loadChats();
+   if(currentChat&&changed.includes(currentChat.id))loadMessages(false);
+   pollDelay=changed.length?1800:Math.min(pollDelay+700,7000);
+  }catch(e){pollDelay=7000;
+   if($("scr-main").classList.contains("on"))loadChats();
+   if(currentChat)loadMessages(false);}
+  checkIncoming();listTimer=setTimeout(tick,pollDelay);};
+ listTimer=setTimeout(tick,1200);};
+stopPolling=function(){clearTimeout(listTimer);clearInterval(pollTimer);};
+// boot extras
+setFontSize(localStorage.getItem("raselny_font")||"m");
+const fsEl=$("font-size");if(fsEl)fsEl.value=localStorage.getItem("raselny_font")||"m";
+paintIcons();checkAppLock();flushQueue();
+
 </script>
 </body>
 </html>
