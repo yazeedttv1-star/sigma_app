@@ -100,7 +100,7 @@ h2.sec{font-size:18px;margin:6px 2px 10px}
 
 <script>
 'use strict';
-var GAME_VERSION=3;
+var GAME_VERSION=4;
 var $=function(id){return document.getElementById(id)};
 var fmt=function(n){return Math.round(n).toLocaleString('ar-EG')};
 var rnd=function(a,b){return a+Math.random()*(b-a)};
@@ -1410,6 +1410,451 @@ render=function(){if(S&&S.started&&TAB==='city'){ensureV3();
   document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===TAB)});
   $('main').innerHTML=vCity();bind();return}
  _render()};
+
+
+/* ===== v4: realistic simulation (economy, people, clients, rivals, city) ===== */
+var PERS=['طموح','هادي','اجتماعي','دقيق','مبدع','حساس','قيادي','صبور'];
+var SKIN=['#f6cfa5','#eab086','#c98a5a','#8d5a33','#f2c79b'];
+var HAIRC=['#1c1c1c','#3a2a1a','#6b4a2a','#888','#b5522a'];
+var CLOTH=['#5b2ee5','#ff8a00','#0a9d58','#e53935','#1e88e5','#00838f','#ad1457','#37474f'];
+function v4diff(){var v=S&&S.ext&&S.ext.v4;return v?v.difficulty:'normal'}
+function diffMult(){return{easy:.7,normal:1,hard:1.45}[v4diff()]||1}
+function marketSalary(e){var v=ensureV4();return Math.round((2400+e.skill*62)*(1+v.econ.inflation/100)*({easy:.92,normal:1,hard:1.1}[v4diff()]))}
+function enrichEmp(e){if(!e||e.v4)return e;e.v4=1;e.pers=pick(PERS);e.age=ri(21,52);e.exp=ri(0,10);
+ e.happy=e.morale||70;e.burnout=ri(0,25);e.commute=ri(15,75);e.sick=0;e.busyDays=0;e.review=0;
+ e.skin=pick(SKIN);e.hair=pick(HAIRC);e.cloth=pick(CLOTH);e.friend=null;e.rival=null;
+ e.cv='خبرة '+e.exp+' سنين في '+e.spec+' • شخصية '+e.pers;e.familyEv=pick(['متجوز','أعزب','عنده أولاد','بيعول أهله','بيحضر ماجستير']);
+ return e}
+function enrichOffer(o){if(!o||o.v4)return o;o.v4=1;var v=S&&S.ext&&S.ext.v4;
+ var dem=v?v.econ.demand[o.spec]||1:1;
+ if(v){o.value=Math.round(o.value*dem*(1+v.econ.inflation/220));o.upfront=Math.round(o.value*.3)}
+ o.reliability=ri(55,98);o.budget=Math.round(o.value*rnd(1.05,1.6));o.quality=ri(45,90);
+ o.penaltyRate=pick([.08,.12,.15,.2]);o.payDays=pick([0,3,7,14,21]);o.repeat=Math.random()<.3;
+ o.clause=pick(['دفعات على مرحلتين','غرامة تأخير يومية','جودة عالية مطلوبة','تسليم على دفعات','سرية تامة للمشروع']);
+ return o}
+function ensureV4(){ensureV3();var x=S.ext;
+ if(!x.v4)x.v4={difficulty:'normal',tutorial:false,
+  econ:{cycle:.2,phase:rnd(0,6),inflation:8,interest:18,fx:48,demand:{},news:[],traffic:45,district:{res:1,com:1,ind:1}},
+  ledger:[],receivables:[],clients:{},storyQ:[],story:null,license:false,lastInspect:0,
+  inventory:60,supplier:'مورد الدلتا',supplierPrice:100,marketing:0,marketingDay:0,
+  objectives:{},dayMoney:S.money,poachWarn:null};
+ var v=x.v4,e=v.econ;
+ SPECS.forEach(function(s){if(e.demand[s]==null)e.demand[s]=1});
+ S.team.forEach(enrichEmp);S.cands.forEach(enrichEmp);
+ S.offers.forEach(enrichOffer);S.contracts.forEach(enrichOffer);
+ S.rivals.forEach(function(r){if(!r.v4){r.v4=1;r.staff=ri(4,18);r.cash=Math.round(r.v*rnd(.2,.5));
+  r.strategy=pick(['أسعار رخيصة','جودة عالية','تسويق شرس','توسع سريع']);r.morale=ri(45,85)}});
+ x.products.forEach(function(p){if(p.stock==null)p.stock=120;if(!p.optPrice)p.optPrice=p.price;if(!p.cost)p.cost=Math.round(p.price*.45)});
+ return v}
+var _newEmp4=newEmp;newEmp=function(){return enrichEmp(_newEmp4())};
+var _newOffer4=newOffer;newOffer=function(){return enrichOffer(_newOffer4())};
+function news4(m){var v=ensureV4();v.econ.news.unshift('يوم '+S.day+': '+m);v.econ.news=v.econ.news.slice(0,14);log(m)}
+function ledger4(cat,amt,note){var v=ensureV4();v.ledger.unshift({day:S.day,cat:cat,amt:Math.round(amt),note:note||''});
+ v.ledger=v.ledger.slice(0,60)}
+function econLabel(){var c=ensureV4().econ.cycle;return c>.45?'ازدهار 📈':c>.12?'نمو هادي 🌱':c>-.2?'استقرار ⚖️':c>-.5?'تباطؤ 📉':'ركود 🧊'}
+function runwayDays(){var burn=S.team.reduce(function(a,e){return a+e.salary},0)/30+HQ[S.hq].rent/30+400;
+ return burn>0?Math.max(0,Math.round(S.money/burn)):999}
+function advisorTxt(){var v=ensureV4(),tips=[];
+ if(runwayDays()<45)tips.push('⚠️ السيولة تكفي ~'+runwayDays()+' يوم بس بالمصاريف الحالية — وقّع عقود أو قلّل مصاريف قبل المرتبات.');
+ var unhappy=S.team.filter(function(e){return e.happy<42});
+ if(unhappy.length)tips.push('😞 '+unhappy.map(function(e){return e.name}).join('، ')+' سعادتهم واطية — راجع مرتباتهم مقابل السوق قبل ما يمشوا.');
+ var late=v.receivables.filter(function(r){return r.due<S.day});
+ if(late.length)tips.push('🧾 عندك '+fmt(late.reduce(function(a,r){return a+r.amt},0))+' ج.م مستحقات متأخرة من عملاء — تابع التحصيل.');
+ if(v.econ.cycle<-.25)tips.push('🧊 السوق في تباطؤ: أسعار العقود والطلب نازلين، ركّز على عملاء موثوقين وقلّل التوسع.');
+ if(v.econ.cycle>.4)tips.push('📈 السوق مزدهر: الطلب عالي، ده وقت رفع الأسعار والتوسع بحساب.');
+ if(!tips.length)tips.push('✅ الوضع مستقر: سيولة كويسة وفريق راضي. فكّر في منتج أو فرع جديد.');
+ return tips.join('<br>')}
+function financesHTML(){var v=ensureV4();
+ var rev30=v.ledger.filter(function(l){return l.day>S.day-30&&l.amt>0}).reduce(function(a,l){return a+l.amt},0);
+ var exp30=-v.ledger.filter(function(l){return l.day>S.day-30&&l.amt<0}).reduce(function(a,l){return a+l.amt},0);
+ var recv=v.receivables.reduce(function(a,r){return a+r.amt},0);
+ var props=ensureV3().props.reduce(function(a,p){return a+p.price},0);
+ var debts=S.loan+ensureV3().bank.loans.reduce(function(a,l){return a+l.left},0);
+ var assets=S.money+ensureV3().bank.bal+recv+props;
+ return '<div class="card"><h3>🧾 القوائم المالية الحقيقية</h3>'+
+ '<div class="row"><span class="pill g">إيرادات 30 يوم: '+fmt(rev30)+'</span><span class="pill r">مصاريف 30 يوم: '+fmt(exp30)+'</span>'+
+ '<span class="pill '+(rev30-exp30>=0?'g':'r')+'">صافي: '+fmt(rev30-exp30)+'</span></div>'+
+ '<p class="mut">الميزانية: أصول '+fmt(assets)+' ج.م (نقدية '+fmt(S.money)+' + بنك '+fmt(ensureV3().bank.bal)+
+ ' + مستحقات عملاء '+fmt(recv)+' + عقارات '+fmt(props)+') − ديون '+fmt(debts)+' = صافي ثروة <b>'+fmt(assets-debts)+' ج.م</b><br>'+
+ 'السيولة تكفي ~'+runwayDays()+' يوم بالمصاريف الحالية. المرتبات عليها تأمينات وضرايب مرتبات بتتخصم شهريًا.</p>'+
+ (v.receivables.length?'<div class="log"><b>مستحقات عند العملاء:</b><br>'+v.receivables.map(function(r){
+   return '• '+r.client+': '+fmt(r.amt)+' ج.م — '+(r.due<S.day?'متأخرة '+(S.day-r.due)+' يوم ⚠️':'تستحق يوم '+r.due)}).join('<br>')+'</div>':'')+
+ '</div>'}
+function econHTML(){var v=ensureV4(),e=v.econ;
+ var dem=SPECS.map(function(s){var d=e.demand[s];return '<span class="pill '+(d>1.08?'g':d<.92?'r':'o')+'">'+s+' ×'+d.toFixed(2)+'</span>'}).join('');
+ return '<div class="card"><h3>🌍 الاقتصاد الحقيقي — '+econLabel()+'</h3>'+
+ '<div class="row"><span class="pill">تضخم '+e.inflation.toFixed(1)+'%</span><span class="pill">فايدة بنكية '+e.interest.toFixed(1)+'%</span>'+
+ '<span class="pill">الدولار '+e.fx.toFixed(1)+' ج.م</span><span class="pill o">زحمة المدينة '+Math.round(e.traffic)+'%</span></div>'+
+ '<p class="mut">طلب السوق على التخصصات (بيأثر على أسعار العقود):<br>'+dem+'<br>'+
+ 'إيجارات الأحياء: سكني ×'+e.district.res.toFixed(2)+' • تجاري ×'+e.district.com.toFixed(2)+' • صناعي ×'+e.district.ind.toFixed(2)+'</p>'+
+ '<div class="log"><b>📰 ليه الأرقام بتتغير؟</b><br>'+(e.news.length?e.news.slice(0,6).join('<br>'):'لسه مفيش أخبار اقتصادية.')+'</div></div>'}
+function objectivesHTML(){var v=ensureV4();
+ var objs=[['وقّع عقد بجودة عالية (تقييم عميل 4+)',v.objectives.quality],
+  ['حصّل مستحقات من عميل بعد التسليم',v.objectives.collect],
+  ['خلي سعادة الفريق فوق 70',S.team.length&&S.team.reduce(function(a,e){return a+e.happy},0)/S.team.length>70],
+  ['عدّي شهر كامل من غير ما الرصيد ينزل تحت الصفر',S.day>30&&S.money>0],
+  ['اشتري رخصة التشغيل وعدّي تفتيش حكومي',v.objectives.inspect]];
+ return '<div class="card"><h3>🎓 أهداف تعليمية — افهم اللعبة</h3><div class="log">'+
+  objs.map(function(o){return (o[1]?'✅':'⬜')+' '+o[0]}).join('<br>')+
+  '<br><span class="mut">الصعوبة الحالية: '+({easy:'سهلة',normal:'عادية',hard:'صعبة 🔥'}[v.difficulty])+' — غيّرها من الإعدادات.</span></div></div>'}
+function empDetail(i){var e=S.team[i];if(!e)return;enrichEmp(e);var ms=marketSalary(e);
+ var fair=Math.round(e.salary/ms*100);
+ modal('<h3>'+e.face+' '+e.name+' — ملف الموظف الحقيقي</h3><div class="log">'+
+ 'الشخصية: '+e.pers+' • العمر '+e.age+' • '+e.familyEv+'<br>السيرة: '+e.cv+'<br>'+
+ 'المرتب '+fmt(e.salary)+' مقابل متوسط السوق '+fmt(ms)+' ('+fair+'% '+(fair>=100?'عدالة كويسة ✅':'أقل من السوق ⚠️')+')<br>'+
+ 'السعادة '+Math.round(e.happy)+'% • الإرهاق '+Math.round(e.burnout)+'% • الطاقة '+Math.round(e.energy)+'%<br>'+
+ 'المشوار للمكتب '+e.commute+' دقيقة • أيام شغل متواصلة '+e.busyDays+(e.sick?' • 🤒 في إجازة مرضية':'')+'<br>'+
+ 'أصحابه في الشغل: '+(e.friend||'لسه')+' • خلافات مع: '+(e.rival||'مفيش')+'<br>'+
+ 'آخر تقييم أداء: '+(e.review?e.review+'/5 ⭐':'لسه ما اتقيّمش')+'</div>'+
+ '<div class="row" style="margin-top:10px"><button class="btn grn grow" data-act4="fairRaise" data-i="'+i+'">عدّل مرتبه لسعر السوق</button>'+
+ '<button class="btn ghost grow" onclick="closeModal()">اقفل</button></div>');bind4()}
+function bind4(){document.querySelectorAll('[data-act4]').forEach(function(b){b.onclick=function(){act4(b.dataset.act4,b.dataset.i)}});
+ var ds=$('segDiff');if(ds)ds.onclick=function(ev){if(ev.target.dataset.v){ensureV4().difficulty=ev.target.dataset.v;save();render();toast('🎚️ الصعوبة بقت '+({easy:'سهلة',normal:'عادية',hard:'صعبة'}[ev.target.dataset.v]))}}}
+function act4(a,i){AU.init();var v=ensureV4();i=+i;
+ if(a==='empDetail'){empDetail(i);return}
+ if(a==='fairRaise'){var e=S.team[i],ms=marketSalary(e);if(e.salary<ms){e.salary=ms;e.happy=clamp(e.happy+18,0,100);e.morale=clamp(e.morale+15,0,100);log('⚖️ عدّلت مرتب '+e.name+' لسعر السوق '+fmt(ms));toast('⚖️ '+e.name+' بقى مرتبه عادل وسعادته عليت')}else toast('مرتبه أصلًا فوق سعر السوق');closeModal()}
+ else if(a==='priceUp'||a==='priceDown'){var p=S.ext.products[i];if(p){p.price=Math.max(5,Math.round(p.price*(a==='priceUp'?1.15:.87)));
+   toast('🏷️ سعر '+p.n+' بقى '+p.price+' ج.م — راقب المبيعات: السعر العالي يقلل الطلب')}}
+ else if(a==='restock'){var cost=Math.round(80*v.supplierPrice/10);if(S.money<cost)return toast('محتاج '+fmt(cost)+' ج.م');
+  S.money-=cost;v.inventory+=80;ledger4('مخزون',-cost,'شراء خامات من '+v.supplier);
+  log('📦 اشتريت خامات من '+v.supplier+' بـ '+fmt(cost));toast('📦 المخزون بقى '+v.inventory+' وحدة')}
+ else if(a==='license'){if(S.money<12000)return toast('محتاج 12,000 ج.م للرخصة');
+  S.money-=12000;v.license=true;ledger4('رخصة',-12000,'رخصة تشغيل');log('📜 اشتريت رخصة التشغيل الرسمية');AU.cash();toast('📜 شركتك بقت مرخصة رسميًا')}
+ else if(a==='tutorial'){showTutorial();return}
+ else if(a==='collect'){var r=v.receivables[i];if(r){if(Math.random()<r.reliability/130){S.money+=r.amt;ledger4('تحصيل',r.amt,r.client);
+    v.receivables.splice(i,1);v.objectives.collect=true;log('🧾 حصّلت '+fmt(r.amt)+' من '+r.client+' بعد متابعة');AU.cash();toast('🧾 اتحصّل '+fmt(r.amt)+' ج.م')}
+   else{r.due+=3;toast('📞 '+r.client+' وعد يدفع بعد 3 أيام')}}}
+ save();render()}
+function showTutorial(){modal('<h3>🎓 إزاي اللعبة الواقعية بتشتغل؟</h3><div class="log">'+
+ '🌍 <b>الاقتصاد:</b> دورات ازدهار وركود وتضخم وسعر دولار بيأثروا على أسعار العقود والمرتبات والإيجارات والمبيعات والأسهم مع بعض.<br>'+
+ '👥 <b>الموظفين بني آدمين:</b> شخصية وسعادة وإرهاق وعدالة مرتب مقابل السوق وأصحاب وخلافات — الظلم بيخليهم يستقيلوا أو يتخطفوا.<br>'+
+ '🤝 <b>العملاء:</b> لكل عميل ميزانية وموثوقية دفع وشروط جودة وغرامات — التسليم مش معناه الفلوس وصلت، فيه مستحقات وتأخير وممكن تعثر.<br>'+
+ '🏙️ <b>المدينة:</b> زحمة وطقس وأحياء وتفتيش حكومي ورخص بيأثروا على الحضور والدخل.<br>'+
+ '📰 <b>الأخبار بتشرح السبب:</b> كل رقم بيتغير هتلاقي تفسيره في أخبار الاقتصاد وتقرير المستشار.</div>'+
+ '<div class="row" style="margin-top:10px"><button class="btn org grow" onclick="closeModal()">فهمت، يلا نشتغل</button></div>')}
+/* negotiation dialogue with counteroffers */
+var _act4=act;
+act=function(a,i){if(a==='negotiate'&&S&&S.offers[+i]){AU.init();var o=S.offers[+i];enrichOffer(o);
+  var rounds=o._rounds||0;var ask=Math.round(o.value*1.18);
+  modal('<h3>🤝 تفاوض مع '+o.client+'</h3><div class="log">العقد: '+o.type+'<br>عرضهم الحالي: <b>'+fmt(o.value)+' ج.م</b> • ميزانيتهم القصوى تقريبًا '+fmt(o.budget)+
+  '<br>موثوقية الدفع '+o.reliability+'% • الدفع بعد التسليم بـ '+o.payDays+' يوم • شرط: '+o.clause+
+  (rounds?'<br>دي الجولة '+(rounds+1)+' من التفاوض — كل ما تضغط أكتر، خطر إنهم يمشوا بيزيد.':'')+'</div>'+
+  '<div class="row" style="margin-top:10px"><button class="btn org grow" id="ngAsk">اطلب '+fmt(ask)+'</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn grn grow" id="ngAccept">اقبل العرض الحالي ووقّع</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn ghost grow" onclick="closeModal()">سيب التفاوض</button></div>');
+  $('ngAsk').onclick=function(){o._rounds=rounds+1;var room=o.budget-o.value;
+   var walkP=clamp(.12+rounds*.22-(room>0?0:.35)+(o.reliability>85?.05:0),.05,.85);
+   if(ask<=o.budget&&Math.random()>walkP){var up=Math.round((ask-o.value)*rnd(.4,.9));o.value+=up;o.upfront=Math.round(o.value*.3);
+    closeModal();save();render();AU.cash();toast('🤝 '+o.client+' وافق يزوّد '+fmt(up)+' — السعر بقى '+fmt(o.value))}
+   else if(Math.random()<walkP){S.offers.splice(+i,1);S.offers.push(newOffer());closeModal();save();render();AU.bad();
+    toast('😤 '+o.client+' زهق من التفاوض ومشي. جالك عرض بديل')}
+   else{closeModal();save();render();toast('😐 '+o.client+' رفض الزيادة وثبت على '+fmt(o.value))}};
+  $('ngAccept').onclick=function(){closeModal();_act4('sign',i);save();render()};
+  return}
+ if(a==='marketing'){var v=ensureV4();var cost=Math.round(5000*Math.pow(1.35,v.marketing)*(1+v.econ.inflation/100));
+  if(S.money<cost)return toast('الحملة الجاية محتاجة '+fmt(cost)+' ج.م (العائد بيقل مع التكرار)');
+  S.money-=cost;v.marketing++;v.marketingDay=S.day;ledger4('تسويق',-cost,'حملة رقم '+v.marketing);
+  var gain=Math.max(1,Math.round(6/Math.sqrt(v.marketing)));S.rep=clamp(S.rep+gain,0,100);
+  if(Math.random()<.8)S.offers.push(newOffer());
+  log('📣 حملة تسويق رقم '+v.marketing+' بـ '+fmt(cost)+' — سمعة +'+gain+' (عائد متناقص)');
+  AU.cash();toast('📣 الحملة خلصت: سمعة +'+gain);save();render();return}
+ _act4(a,i)};
+/* render injection */
+var _render4=render;
+render=function(){_render4();if(!S||!S.started)return;var v=ensureV4();var m=$('main');if(!m||!m.insertAdjacentHTML)return;
+ try{
+  if(TAB==='home'){m.insertAdjacentHTML('afterbegin',econHTML()+
+   '<div class="card"><h3>🧭 تقرير المستشار</h3><div class="log">'+advisorTxt()+'</div></div>'+
+   financesHTML()+objectivesHTML());
+   v.receivables.forEach(function(r,i){if(r.due<S.day)m.insertAdjacentHTML('beforeend',
+    '<div class="card"><div class="row"><span class="grow">📞 متابعة تحصيل: <b>'+r.client+'</b> عليه '+fmt(r.amt)+' ج.م متأخرة</span>'+
+    '<button class="btn sm org" data-act4="collect" data-i="'+i+'">اتصل وحصّل</button></div></div>')})}
+  else if(TAB==='market'){m.insertAdjacentHTML('afterbegin',econHTML());
+   m.insertAdjacentHTML('beforeend','<div class="card"><h3>🏙️ المنافسين بيتحركوا بجد</h3><div class="log">'+
+    S.rivals.map(function(r){return '• <b>'+r.n+'</b> — استراتيجية: '+r.strategy+' • فريقهم '+r.staff+' موظف • معنوياتهم '+Math.round(r.morale)+'%'}).join('<br>')+
+    '</div></div>')}
+  else if(TAB==='team'){var cards=m.querySelectorAll('.card');
+   S.team.forEach(function(e,i){if(cards[i])cards[i].insertAdjacentHTML('beforeend',
+    '<div class="mut" style="margin-top:6px">'+e.pers+' • سعادة '+Math.round(e.happy)+'% • إرهاق '+Math.round(e.burnout)+
+    '% • مرتب السوق '+fmt(marketSalary(e))+(e.sick?' • 🤒 إجازة مرضية':'')+'</div>'+
+    '<div class="row" style="margin-top:6px"><button class="btn sm ghost" data-act4="empDetail" data-i="'+i+'">ملف الموظف الحقيقي</button></div>')})}
+  else if(TAB==='contracts'){m.insertAdjacentHTML('afterbegin',
+   '<div class="card"><h3>🤝 العملاء الحقيقيين</h3><p class="mut">كل عرض له ميزانية وموثوقية دفع وشرط جودة وغرامة تأخير. التفاوض حوار بجولات — الضغط الزيادة بيخلي العميل يمشي. الفلوس الباقية بعد التسليم بتبقى مستحقات ممكن تتأخر أو تتعثر.</p></div>')}
+  else if(TAB==='manage'){var ph='<div class="card"><h3>🏭 المخزون والموردين والرخص</h3>'+
+   '<p class="mut">مخزون الخامات: <b>'+v.inventory+' وحدة</b> • المورد: '+v.supplier+' • سعر الوحدة بيتأثر بالتضخم والدولار.<br>'+
+   'رخصة التشغيل: '+(v.license?'معاك ✅':'مش معاك ⚠️ التفتيش الحكومي ممكن يغرّمك')+'</p>'+
+   '<div class="row"><button class="btn sm org" data-act4="restock">اشتري 80 وحدة خامات</button>'+
+   (v.license?'':'<button class="btn sm grn" data-act4="license">اشتري الرخصة بـ 12,000</button>')+'</div>'+
+   (S.ext.products.length?'<div class="log" style="margin-top:8px"><b>تسعير المنتجات (مرونة الطلب):</b><br>'+
+    S.ext.products.map(function(p,i){return p.n+': '+p.price+' ج.م (مخزون '+Math.round(p.stock)+') '+
+     '<button class="btn sm ghost" data-act4="priceUp" data-i="'+i+'">+15%</button> '+
+     '<button class="btn sm ghost" data-act4="priceDown" data-i="'+i+'">−13%</button>'}).join('<br>')+'</div>':'')+'</div>';
+   m.insertAdjacentHTML('beforeend',ph)}
+  else if(TAB==='settings'){m.insertAdjacentHTML('beforeend',
+   '<div class="card"><h3>🎚️ صعوبة المحاكاة الواقعية</h3><div class="seg" id="segDiff">'+
+   ['easy','normal','hard'].map(function(d){return '<button data-v="'+d+'" class="'+(v.difficulty===d?'on':'')+'">'+
+    ({easy:'سهلة',normal:'عادية',hard:'صعبة 🔥'})[d]+'</button>'}).join('')+'</div>'+
+   '<div class="row" style="margin-top:10px"><button class="btn ghost grow" data-act4="tutorial">🎓 شرح أنظمة اللعبة الواقعية</button></div></div>')}
+ }catch(err){}
+ bind4()};
+/* daily simulation */
+function v4Day(completed){var v=ensureV4(),e=v.econ,x=S.ext,dm=diffMult();
+ /* realistic daily operating costs: utilities, transport, contract delivery */
+ var opex=Math.round((HQ[S.hq].rent/30+S.team.length*70+180)*dm*(1+e.inflation/160));
+ var delivery=S.contracts.reduce(function(a,c){return a+Math.round(c.value/Math.max(3,c.days)*.18)},0);
+ S.money-=opex+delivery;v.opex30=(v.opex30||0)+opex+delivery;
+ if(S.day%30===0){ledger4('تشغيل',-v.opex30,'مصاريف تشغيل وتسليم عقود شهر');news4('🏭 مصاريف التشغيل وتسليم العقود الشهر ده '+fmt(v.opex30)+' ج.م — العقود مش ربح صافي.');v.opex30=0}
+ /* economy */
+ e.phase+=rnd(.04,.09);var target=Math.sin(e.phase)*.75+rnd(-.18,.18);
+ var prevCycle=e.cycle;e.cycle=clamp(e.cycle+(target-e.cycle)*.22,-1,1);
+ e.inflation=clamp(e.inflation+(12-e.inflation)*.012+rnd(-.2,.25)+(e.cycle<-.4?.15:0),1,42);
+ e.interest=clamp(10+e.inflation*.85+rnd(-.4,.4),5,48);
+ e.fx=clamp(e.fx*(1+rnd(-.003,.004)+e.inflation/30000),30,95);
+ var month=cal(S.day).month;
+ SPECS.forEach(function(s,i){var seasonal=1+Math.sin((month+i*2)/12*6.28)*.14;
+  e.demand[s]=clamp(seasonal*(1+e.cycle*.28)+rnd(-.05,.05),.55,1.65)});
+ e.traffic=clamp(38+Math.abs(Math.sin(S.day*1.7))*34+(ensureV3().weather==='rain'||ensureV3().weather==='storm'?22:0)+
+  (ensureV3().cityEvent?14:0),10,98);
+ ['res','com','ind'].forEach(function(d){e.district[d]=clamp(e.district[d]*(1+rnd(-.004,.006)+e.cycle*.002),.7,1.8)});
+ v.supplierPrice=clamp(100*(1+e.inflation/100)*(e.fx/48),70,260);
+ if(prevCycle>-.25&&e.cycle<=-.25)news4('📉 الاقتصاد دخل تباطؤ: طلب العقود وأسعارها هينزلوا، والعملاء هيتأخروا في الدفع أكتر.');
+ if(prevCycle<.4&&e.cycle>=.4)news4('📈 ازدهار اقتصادي: الطلب عالي وأسعار العقود والمبيعات طالعة — وقت التوسع بحساب.');
+ if(S.day%30===0)news4('🏦 البنك المركزي: التضخم '+e.inflation.toFixed(1)+'% والفايدة '+e.interest.toFixed(1)+'% والدولار '+e.fx.toFixed(1)+' ج.م — ده بيأثر على القروض والخامات والمرتبات.');
+ /* completed contracts -> receivables + quality review */
+ (completed||[]).forEach(function(c){var rest=c.value-c.upfront;
+  if(c.payDays>0){S.money-=rest;var parts=c.value>50000?2:1;
+   for(var pi=0;pi<parts;pi++)v.receivables.push({client:c.client,amt:Math.round(rest/parts),
+    due:S.day+c.payDays+pi*10,reliability:c.reliability});
+   news4('🧾 سلّمت عقد '+c.client+' وباقي '+fmt(rest)+' ج.م مستحقات تستحق بعد '+c.payDays+' يوم (موثوقية العميل '+c.reliability+'%).')}
+  else ledger4('عقد',rest,c.client);
+  var assigned=c._team||[];var avg=assigned.length?assigned.reduce(function(a,z){return a+z.skill},0)/assigned.length:55;
+  var rating=clamp(Math.round(1+(avg/c.quality)*2.9+rnd(-.6,.6)),1,5);
+  S.rep=clamp(S.rep+(rating-3)*1.6,0,100);
+  if(rating>=4){v.objectives.quality=true;
+   if(Math.random()<.55){var ref=newOffer();ref.client=c.client;ref.repeat=true;S.offers.push(ref);
+    news4('⭐ '+c.client+' قيّمك '+rating+'/5 ورجع بعرض عقد جديد — العملاء الراضيين بيجيبوا شغل.')}
+   else news4('⭐ '+c.client+' قيّم جودة التسليم '+rating+'/5 وسمعتك عليت.')}
+  else if(rating<=2)news4('😞 '+c.client+' قيّم الجودة '+rating+'/5 — الفريق كان أضعف من شرط الجودة '+c.quality+'، السمعة نزلت.');
+  v.clients[c.client]={reliability:c.reliability,lastRating:rating,repeat:true}});
+ /* receivables due */
+ v.receivables.slice().forEach(function(r){if(r.due<=S.day){
+   var defaultP=clamp((100-r.reliability)/260*dm+(e.cycle<-.4?.05:0),.01,.3);
+   if(Math.random()<defaultP){v.receivables.splice(v.receivables.indexOf(r),1);
+    news4('💸 '+r.client+' تعثّر ومادفعش '+fmt(r.amt)+' ج.م — خسارة حقيقية، اختار عملاء موثوقين بعد كده.');AU.bad()}
+   else if(Math.random()<(100-r.reliability)/110){r.due+=ri(3,10);
+    news4('⏳ '+r.client+' أجّل دفع '+fmt(r.amt)+' ج.م لحد يوم '+r.due+' — السيولة اتأثرت.')}
+   else{v.receivables.splice(v.receivables.indexOf(r),1);S.money+=r.amt;
+    ledger4('تحصيل',r.amt,r.client);v.objectives.collect=true;
+    news4('🧾 '+r.client+' دفع المستحقات '+fmt(r.amt)+' ج.م في معادها.');AU.cash()}}});
+ /* employees as people */
+ var resigned=null;
+ S.team.slice().forEach(function(emp){enrichEmp(emp);
+  if(emp.sick>0){emp.sick--;emp.energy=clamp(emp.energy+18,0,100);emp.busyDays=0;return}
+  if(emp.busy){emp.busyDays++;emp.exp+=1/90;
+   if(Math.random()<.5)emp.skill=clamp(emp.skill+(emp.pers==='طموح'?.14:.07),0,100);
+   emp.burnout=clamp(emp.burnout+(emp.energy<40?4.5:1.6)*dm,0,100)}
+  else{emp.busyDays=0;emp.burnout=clamp(emp.burnout-5,0,100)}
+  var fair=emp.salary/marketSalary(emp);
+  var commuteHit=(emp.commute/60)*(e.traffic/100)*9;
+  var target=clamp(38+fair*34+(emp.morale-50)*.35-emp.burnout*.32-commuteHit+
+   (x.supervisor?5:0)+(emp.friend?4:0)-(emp.rival?6:0),2,98);
+  emp.happy=clamp(emp.happy+(target-emp.happy)*.18,0,100);
+  emp.morale=clamp(emp.morale+(emp.happy-emp.morale)*.08,3,100);
+  if(Math.random()<.006*dm+(emp.burnout>75?.02:0)){emp.sick=ri(1,3);
+   if(emp.busy){/* stays assigned but no progress handled by energy */}
+   emp.energy=clamp(emp.energy-25,5,100);
+   news4('🤒 '+emp.name+' تعب وخد إجازة مرضية '+emp.sick+' يوم — الإرهاق كان '+Math.round(emp.burnout)+'%.')}
+  if(S.day%30===0){emp.review=clamp(Math.round(emp.skill/22+emp.happy/45),1,5);
+   if(emp.review>=4&&fair<.95)news4('📋 تقييم '+emp.name+' '+emp.review+'/5 ومرتبه أقل من السوق — متوقع يطلب زيادة أو يمشي.')}
+  if(!resigned&&S.team.length>1&&emp.happy<30&&Math.random()<.16*dm)resigned=emp});
+ if(resigned){var why=resigned.salary<marketSalary(resigned)*.85?'مرتبه أقل من سعر السوق':
+   resigned.burnout>70?'الإرهاق وحرق الشغل':'مش سعيد في الشغل';
+  S.team.splice(S.team.indexOf(resigned),1);
+  news4('👋 '+resigned.name+' استقال فجأة — السبب: '+why+'. سعادته كانت '+Math.round(resigned.happy)+'%.');AU.bad()}
+ /* relationships */
+ if(S.team.length>=2&&Math.random()<.3){var a=pick(S.team),b=pick(S.team);
+  if(a!==b){if(Math.random()<.65){a.friend=b.name;b.friend=a.name;
+    a.happy=clamp(a.happy+3,0,100);b.happy=clamp(b.happy+3,0,100)}
+   else{a.rival=b.name;a.happy=clamp(a.happy-4,0,100);
+    if(Math.random()<.4)news4('😤 خلاف بين '+a.name+' و'+b.name+' مأثر على جو الشغل — الاجتماع ممكن يهديهم.')}}}
+ if(Math.random()<.05&&S.team.length){var fe=pick(S.team);
+  news4('👨‍👩‍👧 حدث عائلي عند '+fe.name+' ('+fe.familyEv+') — محتاج دعم ومرونة اليومين دول.');
+  fe.happy=clamp(fe.happy+(Math.random()<.6?5:-5),0,100)}
+ /* monthly payroll taxes/insurance + salary market pressure */
+ if(S.day%30===0){var sal=S.team.reduce(function(a2,z){return a2+z.salary},0);
+  var payrollTax=Math.round(sal*.14*dm);S.money-=payrollTax;
+  ledger4('ضرايب مرتبات',-payrollTax,'تأمينات وضرايب مرتبات');
+  news4('🧾 دفعت تأمينات وضرايب مرتبات '+fmt(payrollTax)+' ج.م (14% من المرتبات) فوق المرتبات والإيجار.');
+  var under=S.team.filter(function(z){return z.salary<marketSalary(z)*.88});
+  if(under.length)news4('⚖️ '+under.length+' موظف مرتبهم أقل من السوق بعد التضخم — خطر الاستقالة والخطف بيزيد.')}
+ /* products: elasticity + inventory */
+ x.products.forEach(function(p){var ratio=p.price/(p.optPrice||p.price);
+  var demandF=clamp(Math.pow(1/ratio,1.35)*(1+e.cycle*.25),.15,2.6);
+  var units=Math.round(p.rating*demandF*rnd(2,6));
+  units=Math.min(units,Math.max(0,Math.round(v.inventory)));
+  if(units<=0){news4('📦 منتج '+p.n+' وقف بيعه — المخزون خلص! اشتري خامات من الإدارة.');return}
+  v.inventory-=units;var rev=Math.round(units*p.price*.55);var cogs=Math.round(units*(p.cost||p.price*.45)*.55);
+  S.money+=rev-cogs;p.sold+=rev;p.stock=Math.max(0,(p.stock||0)-units);
+  ledger4('منتج',rev-cogs,p.n+' بيع '+units+' وحدة');
+  if(ratio>1.35)news4('🏷️ سعر '+p.n+' عالي عن السوق، الطلب نزل وبعت '+units+' وحدة بس.');
+  else if(ratio<.75)news4('🏷️ سعر '+p.n+' رخيص، الطلب عالي وبعت '+units+' وحدة — بس هامش الربح قليل.')});
+ if(v.marketing>0&&S.day-v.marketingDay>25)v.marketing=Math.max(0,v.marketing-1);
+ /* branches/district correction */
+ x.branches.forEach(function(b){var adj=Math.round(b.inc*(e.district.com-1)*.5+e.cycle*b.inc*.18);
+  if(adj)S.money+=adj});
+ /* competitors AI */
+ S.rivals.slice().forEach(function(r){var growth=(rnd(-.025,.028)+e.cycle*.014+
+   (r.strategy==='توسع سريع'?.012:r.strategy==='أسعار رخيصة'&&e.cycle<0?.01:0))* (2-dm*.5);
+  growth*=clamp(350000/Math.max(1,r.v),.12,1);r.v=Math.max(0,Math.round(r.v*(1+growth)));r.cash=Math.round(r.cash*(1+growth)+r.staff*40);
+  if(Math.random()<.2){if(r.cash>60000&&r.staff<30){r.staff++;r.cash-=8000;
+     if(Math.random()<.3)news4('🏙️ '+r.n+' وظّفت ناس جداد وبقت '+r.staff+' موظف — المنافسة بتسخن.')}
+   else if(r.staff>3){r.staff--;if(Math.random()<.3)news4('🏙️ '+r.n+' سرّحت موظفين عشان تضغط مصاريفها.')}}
+  if(r.strategy==='أسعار رخيصة'&&Math.random()<.07*dm){SPECS.forEach(function(s){e.demand[s]=clamp(e.demand[s]*.97,.55,1.65)});
+   news4('⚔️ '+r.n+' بدأت حرب أسعار — طلب السوق وأسعار العقود نزلوا شوية.')}
+  if(r.v<26000&&Math.random()<.25){S.rivals.splice(S.rivals.indexOf(r),1);
+   news4('💥 '+r.n+' أفلست وخرجت من السوق! عملاؤها بيدوروا على بديل — فرصتك.');S.offers.push(newOffer(),newOffer())}
+  else if(S.rivals.length>2&&Math.random()<.015){var other=pick(S.rivals.filter(function(z){return z!==r}));
+   if(other){r.v+=other.v;r.staff+=other.staff;S.rivals.splice(S.rivals.indexOf(other),1);
+    news4('🤝 '+r.n+' اندمجت مع '+other.n+' وبقوا منافس أكبر بفريق '+r.staff+'.')}}});
+ /* poaching */
+ var target=S.team.filter(function(z){return z.happy<45&&z.skill>=60})[0];
+ if(target&&S.rivals.length&&Math.random()<.05*dm&&!v.poachWarn){
+  v.poachWarn=target.id;
+  news4('🎣 منافس بيحاول يخطف '+target.name+' بعرض مرتب أعلى — عدّل مرتبه أو حسّن سعادته بسرعة!')}
+ else if(v.poachWarn){var pt=S.team.filter(function(z){return z.id===v.poachWarn})[0];v.poachWarn=null;
+  if(pt&&pt.happy<42&&pt.salary<marketSalary(pt)*.95&&S.team.length>1){
+   S.team.splice(S.team.indexOf(pt),1);
+   news4('🎣 '+pt.name+' اتخطف وراح لمنافس — مرتبه وسعادته كانوا أقل من السوق.');AU.bad()}}
+ /* tenders rival bids */
+ ensureV3().tenders.forEach(function(t){if(!t.rivalBid)t.rivalBid=Math.round(t.value*rnd(.72,.95))});
+ /* government inspection */
+ if(S.day-v.lastInspect>=45&&Math.random()<.5){v.lastInspect=S.day;
+  if(v.license){v.objectives.inspect=true;news4('🏛️ تفتيش حكومي عدّى بسلام عشان رخصتك سليمة ✅');S.rep=clamp(S.rep+2,0,100)}
+  else{var fine=Math.round(6000*dm*(1+e.inflation/100));S.money-=fine;ledger4('غرامة',-fine,'تفتيش بدون رخصة');
+   news4('🏛️ تفتيش حكومي لقاك من غير رخصة تشغيل — غرامة '+fmt(fine)+' ج.م. اشتري الرخصة من الإدارة.');AU.bad()}}
+ /* story events with delayed consequences */
+ v.storyQ.slice().forEach(function(q){if(q.due<=S.day){v.storyQ.splice(v.storyQ.indexOf(q),1);
+   S.money+=q.money||0;S.rep=clamp(S.rep+(q.rep||0),0,100);
+   S.team.forEach(function(z){z.happy=clamp(z.happy+(q.happy||0),0,100)});news4(q.txt)}});
+ if(!v.story&&Math.random()<.045){var stories=[
+   {t:'عميل كبير بيشتكي إن التسليم الأخير كان مستعجل وعاوز تعويض معنوي.',o:[
+     {x:'اعتذر واديله خصم على العقد الجاي',now:-3000,rep:4,delay:{days:4,money:9000,rep:3,txt:'🤝 العميل اللي اعتذرتله رجع بعقد ورشّحك لغيره — الاعتذار جاب شغل.'}},
+     {x:'تجاهل الشكوى',now:0,rep:-3,delay:{days:4,money:-6000,rep:-5,txt:'😡 العميل اللي تجاهلته كتب تقييم وحش وخسرت عميلين محتملين.'}}]},
+   {t:'موظفين بيطلبوا شغل هجين يومين من البيت عشان الزحمة والمشاوير.',o:[
+     {x:'وافق — راحة وسعادة أعلى',now:0,happy:8,delay:{days:5,money:4000,happy:4,txt:'🏠 الشغل الهجين رفع الإنتاجية والسعادة، والفريق أنجز أسرع.'}},
+     {x:'ارفض — الشغل من المكتب بس',now:0,happy:-6,delay:{days:5,money:0,happy:-4,txt:'😞 رفض الشغل الهجين لسه مأثر على معنويات الفريق.'}}]},
+   {t:'مورد خامات عارض سعر أرخص لو دفعت مقدمًا كمية كبيرة.',o:[
+     {x:'ادفع 15 ألف وخد مخزون كبير',now:-15000,inv:160,delay:{days:6,money:5000,txt:'📦 صفقة الخامات الرخيصة وفّرت عليك وربحتك في بيع المنتجات.'}},
+     {x:'خليك مع موردك الحالي',now:0,delay:{days:6,money:-2000,txt:'📦 أسعار الخامات عليت مع التضخم ودفعت أغلى من عرض المورد.'}}]}];
+  v.story=pick(stories)}
+ /* ledger daily delta (unexplained remainder) */
+ var delta=S.money-v.dayMoney;v.dayMoney=S.money;
+ if(Math.abs(delta)>=500)ledger4(delta>0?'دخل يومي':'مصروف يومي',delta,'صافي حركة اليوم');
+}
+function showStory(){var v=ensureV4();if(!v.story||$('modal').classList.contains('open'))return false;
+ var st=v.story;v.story=null;
+ modal('<h3>🎭 حدث له تبعات</h3><p>'+st.t+'</p>'+st.o.map(function(o,i){
+  return '<div class="row" style="margin-top:8px"><button class="btn '+(i?'ghost':'org')+' grow" data-story="'+i+'">'+o.x+'</button></div>'}).join(''));
+ document.querySelectorAll('[data-story]').forEach(function(b){b.onclick=function(){var o=st.o[+b.dataset.story];
+  S.money+=o.now||0;S.rep=clamp(S.rep+(o.rep||0),0,100);
+  S.team.forEach(function(z){z.happy=clamp(z.happy+(o.happy||0),0,100)});
+  if(o.inv)v.inventory+=o.inv;
+  if(o.delay)v.storyQ.push({due:S.day+o.delay.days,money:o.delay.money||0,rep:o.delay.rep||0,happy:o.delay.happy||0,txt:o.delay.txt});
+  log('🎭 قرار: '+o.x+' — تبعاته هتظهر بعد أيام');closeModal();save();render();toast('🎭 اتسجل القرار، تبعاته جاية')}});
+ return true}
+var _endDay4=endDay;
+endDay=function(){if(!S||!S.started)return;ensureV4();
+ var before=S.contracts.map(function(c){return{id:c.id,c:c,prog:c.progress,team:S.team.filter(function(e){return e.busy===c.id})}});
+ _endDay4();
+ before.forEach(function(b){if(S.contracts.indexOf(b.c)>=0&&b.c.progress>b.prog)
+  b.c.progress=b.prog+(b.c.progress-b.prog)*.8});
+ var completed=before.filter(function(b){return S.contracts.indexOf(b.c)<0&&b.c.progress>=b.c.work})
+   .map(function(b){b.c._team=b.team;return b.c});
+ try{v4Day(completed)}catch(err){}
+ save();
+ if(!$('modal').classList.contains('open')){render();showStory()}
+ if(!ensureV4().tutorial){ensureV4().tutorial=true;save();
+  setTimeout(function(){if(!$('modal').classList.contains('open'))showTutorial()},700)}};
+/* detailed graphics overlay: facades, people, cars, trees, reflections */
+function drawDetailed(){var cv=$('scene');if(!cv||!cv.clientWidth)return;
+ var dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;
+ var x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+ var reduced=SET.motion==='reduced',t=SCENE.t,h=SCENE.hour,night=skyColors(h)[2],ground=H*.62;
+ var shops=['كافيه النيل','مكتبة المعرفة','صيدلية الحياة','مطعم الأصيل','سوبر ماركت','حلاق المدينة'];
+ /* facade details: signs, AC units, balconies, curtains */
+ SCENE.buildings.forEach(function(b,i){var bw=b.w*W,bx=b.x*W,bh=b.h*H;
+  x.fillStyle='rgba(0,0,0,.18)';x.fillRect(bx+bw-3,ground-bh,3,bh);
+  x.fillStyle='rgba(255,255,255,.14)';x.fillRect(bx,ground-bh,2,bh);
+  for(var r=0;r<Math.min(4,b.win);r++){var wy=ground-bh+10+r*(bh-16)/b.win;
+   x.fillStyle='rgba(240,240,240,.9)';x.fillRect(bx+bw-11,wy+8,8,6); /* AC unit */
+   x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=.6;x.strokeRect(bx+bw-11,wy+8,8,6);
+   x.beginPath();x.arc(bx+bw-7,wy+11,2.2,0,7);x.stroke();
+   if((i+r)%3===0){x.fillStyle='rgba(120,80,50,.85)';x.fillRect(bx+3,wy+11,bw*.42,2.4); /* balcony */
+    x.strokeStyle='rgba(60,40,25,.7)';for(var bal=0;bal<5;bal++){x.beginPath();
+     x.moveTo(bx+4+bal*bw*.1,wy+6);x.lineTo(bx+4+bal*bw*.1,wy+11);x.stroke()}}}
+  if(bw>34&&i%2===0){var sy=ground-17;x.fillStyle=night>.35?'rgba(255,190,70,.95)':'rgba(255,255,255,.92)';
+   roundRect(x,bx+2,sy,bw-4,13,3);x.fill();x.fillStyle='#3b1470';x.font='bold 7.5px system-ui';x.textAlign='center';
+   x.fillText(shops[i%shops.length],bx+bw/2,sy+9.5,bw-6)}
+  x.fillStyle='rgba(70,45,30,.9)';x.fillRect(bx+bw*.38,ground-14,bw*.24,14); /* door */
+  x.fillStyle='rgba(255,220,150,.9)';x.fillRect(bx+bw*.38+2,ground-12,bw*.24-4,6)});
+ /* crosswalk + road reflection */
+ x.fillStyle='rgba(255,255,255,.55)';
+ for(var cw=0;cw<6;cw++)x.fillRect(W*.06+cw*13,ground+6,8,(H-ground)*.8);
+ var weather=(S&&S.started&&S.ext&&S.ext.v3)?S.ext.v3.weather:'sunny';
+ if(weather==='rain'||weather==='storm'){x.fillStyle='rgba(160,200,255,.20)';
+  for(var pu=0;pu<7;pu++){x.beginPath();x.ellipse((pu*97+t*12)%W,ground+14+(pu%3)*16,26,3.4,0,0,7);x.fill()}}
+ /* detailed trees: layered leaves */
+ for(var tr=0;tr<6;tr++){var tx=14+tr*(W-28)/5;
+  x.fillStyle='rgba(0,0,0,.20)';x.beginPath();x.ellipse(tx+7,ground+4,15,3.4,0,0,7);x.fill();
+  x.strokeStyle='#5a3d22';x.lineWidth=3;x.beginPath();x.moveTo(tx,ground+2);x.lineTo(tx-3,ground-13);
+  x.moveTo(tx,ground-6);x.lineTo(tx+7,ground-16);x.stroke();
+  for(var lf=0;lf<(reduced?5:11);lf++){var la=lf*2.4+tr,lx=tx+Math.cos(la)*(6+lf%4*3),ly=ground-21+Math.sin(la)*6;
+   x.fillStyle='hsl('+(118+lf*4)+',48%,'+(30-night*13+lf%3*5)+'%)';
+   x.beginPath();x.arc(lx,ly,5.4,0,7);x.fill()}
+  x.fillStyle='rgba(255,140,40,.9)';x.beginPath();x.arc(tx-6,ground-17,1.8,0,7);x.arc(tx+7,ground-23,1.8,0,7);x.fill()}
+ /* detailed cars: mirrors, plate, light reflection */
+ SCENE.cars.forEach(function(car){var cx2=car.x*W,cy2=ground+8+car.lane*((H-ground)*.42),dir=car.v>0?1:-1;
+  x.save();x.translate(cx2,cy2);x.scale(dir,1);
+  x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(0,6,25,3.6,0,0,7);x.fill();
+  x.fillStyle='rgba(255,255,255,.35)';x.fillRect(-20,-11,40,2.2);
+  x.fillStyle='#fff';x.fillRect(15,-6,7,4.4);x.fillStyle='#1565c0';x.fillRect(15,-6,2.4,4.4);
+  x.fillStyle=car.c;x.beginPath();x.arc(11,-15,2.6,0,7);x.fill(); /* mirror */
+  x.fillStyle=night>.3?'#fff6c9':'#ffe9a8';x.beginPath();x.arc(21,-7,2.3,0,7);x.fill();
+  x.fillStyle='#ff3b30';x.fillRect(-23,-8,2.6,3.4);
+  if(night>.3){var rg=x.createLinearGradient(22,0,58,0);
+   rg.addColorStop(0,'rgba(255,240,180,.38)');rg.addColorStop(1,'rgba(255,240,180,0)');
+   x.fillStyle=rg;x.fillRect(22,3,36,2.6)}
+  x.restore()});
+ /* detailed people: skin, hair, clothes, shoes, bag */
+ SCENE.peds.forEach(function(p,i){var px=p.x*W,py=ground+2,step=reduced?0:Math.sin(SCENE.t*9+p.ph)*3.4;
+  var skin=SKIN[i%SKIN.length],hair=HAIRC[(i*2)%HAIRC.length],cloth=CLOTH[i%CLOTH.length];
+  x.fillStyle='rgba(0,0,0,.22)';x.beginPath();x.ellipse(px+3,py+5,8,2.2,0,0,7);x.fill();
+  x.strokeStyle='#2c3550';x.lineWidth=3.2;x.lineCap='round';
+  x.beginPath();x.moveTo(px,py-6);x.lineTo(px+step,py+3);x.moveTo(px,py-6);x.lineTo(px-step,py+3);x.stroke();
+  x.fillStyle='#fff';x.fillRect(px+step-2.4,py+2.6,5,2);x.fillRect(px-step-2.4,py+2.6,5,2);
+  x.fillStyle=cloth;roundRect(x,px-4.4,py-16,8.8,11,3);x.fill();
+  x.strokeStyle=skin;x.lineWidth=2.6;
+  x.beginPath();x.moveTo(px-3,py-14);x.lineTo(px-3-step*.7,py-7);
+  x.moveTo(px+3,py-14);x.lineTo(px+3+step*.7,py-7);x.stroke();
+  if(i%3===0){x.fillStyle='#8d5a33';x.fillRect(px+5+step*.7,py-8,5,6)}
+  x.fillStyle=skin;x.beginPath();x.arc(px,py-20,4.3,0,7);x.fill();
+  x.fillStyle=hair;x.beginPath();x.arc(px,py-21.6,4.3,Math.PI,0);x.fill();
+  if(i%4===1){x.fillRect(px-4.3,py-21,2.2,8);x.fillRect(px+2.1,py-21,2.2,8)}});
+ /* office furniture silhouettes in HQ windows */
+ var hqW=Math.min(150,W*.42),hqH=H*.5,hqX=W/2-hqW/2,hqY=ground-hqH;
+ for(var r2=0;r2<3;r2++)for(var c2=0;c2<4;c2++){
+  var wx=hqX+8+c2*(hqW-16)/4,wy=hqY+36+r2*(hqH-44)/3,ww=(hqW-24)/4,wh=(hqH-52)/3;
+  x.fillStyle='rgba(90,60,30,.55)';x.fillRect(wx+2,wy+wh-6,ww-4,2);
+  x.fillStyle='rgba(30,30,50,.75)';x.fillRect(wx+ww*.62,wy+wh-13,ww*.3,7);
+  x.fillStyle=night>.4?'rgba(170,220,255,.95)':'rgba(120,180,230,.8)';
+  x.fillRect(wx+ww*.64,wy+wh-12,ww*.26,5);
+  x.fillStyle='rgba(46,125,50,.85)';x.beginPath();x.arc(wx+5,wy+wh-9,3,0,7);x.fill()}
+ /* vignette + light gradient */
+ var vg=x.createRadialGradient(W/2,H*.42,H*.3,W/2,H*.5,H*.95);
+ vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(10,5,35,'+(.10+night*.16)+')');
+ x.fillStyle=vg;x.fillRect(0,0,W,H)}
+var _drawScene4=drawScene;
+drawScene=function(){_drawScene4();try{drawDetailed()}catch(err){}};
 
 /* init */
 load();applySet();render();startAuto();requestAnimationFrame(drawScene);
