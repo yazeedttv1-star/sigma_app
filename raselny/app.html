@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>راسلني</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;-webkit-tap-highlight-color:transparent}
+:root{--bg:#f3f1fb;--panel:#ffffff;--panel2:#efeaff;--me1:#7c3aed;--me2:#5b21b6;--them:#ffffff;--txt:#1e1b2e;--mut:#7a7390;--acc:#7c3aed;--acc2:#a855f7;--orange:#f59e0b;--danger:#e11d48;--line:#e7e2f5;--shadow:0 8px 28px rgba(91,33,182,.14);--head1:#4c1d95;--head2:#7c3aed}
+body.dark{--bg:#12101d;--panel:#1d1a2e;--panel2:#292442;--them:#262140;--txt:#f1eefc;--mut:#a49cc0;--line:#332c52;--shadow:0 8px 28px rgba(0,0,0,.45)}
+body{background:var(--bg);color:var(--txt);height:100dvh;overflow:hidden;transition:background .35s,color .35s}
+.screen{display:none;height:100dvh;flex-direction:column;animation:fadeIn .28s ease}
+.screen.on{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+header{background:linear-gradient(135deg,var(--head1),var(--head2));color:#fff;padding:14px 16px;display:flex;align-items:center;gap:11px;z-index:5;border-radius:0 0 22px 22px;box-shadow:var(--shadow)}
+header h1{font-size:21px;flex:1;font-weight:800;letter-spacing:.2px}
+header .sub2{font-size:12px;opacity:.85}
+.iconbtn{background:rgba(255,255,255,.16);border:0;color:#fff;cursor:pointer;padding:8px;border-radius:50%;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;transition:transform .15s,background .15s;flex-shrink:0}
+.iconbtn:active{transform:scale(.9)}
+.composer .iconbtn{background:var(--panel2);color:var(--acc)}
+.ic{display:inline-flex;align-items:center;justify-content:center;line-height:0}
+.ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic.sm svg{width:16px;height:16px}
+.ic.lg svg{width:30px;height:30px}
+.avatar{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,var(--acc2),var(--me2));display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff;flex-shrink:0;overflow:hidden;box-shadow:0 0 0 2.5px var(--panel),0 0 0 4.5px var(--acc2);position:relative}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.avatar.sm{width:42px;height:42px;font-size:17px}
+.avatar .dot{position:absolute;bottom:1px;inset-inline-end:1px;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid var(--panel)}
+input,textarea,select{width:100%;padding:13px 15px;border-radius:16px;border:1.5px solid var(--line);background:var(--panel);color:var(--txt);font-size:16px;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(124,58,237,.18)}
+.field{position:relative}
+.field .ic{position:absolute;top:50%;transform:translateY(-50%);inset-inline-start:13px;color:var(--acc);pointer-events:none}
+.field input{padding-inline-start:44px}
+.btn{background:linear-gradient(135deg,var(--acc2),var(--me2));color:#fff;border:0;padding:14px;border-radius:18px;font-size:16px;font-weight:700;cursor:pointer;width:100%;box-shadow:0 6px 18px rgba(124,58,237,.35);display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:var(--panel2);color:var(--acc);box-shadow:none}
+.btn.danger{background:linear-gradient(135deg,#fb7185,#e11d48);box-shadow:0 6px 18px rgba(225,29,72,.3)}
+.link{color:var(--acc);background:none;border:0;cursor:pointer;font-size:15px;font-weight:600;padding:6px}
+.center{flex:1;display:flex;flex-direction:column;justify-content:center;padding:26px 24px;gap:14px;overflow-y:auto;max-width:480px;margin:0 auto;width:100%}
+.authcard{background:var(--panel);border-radius:28px;padding:28px 22px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px;border:1px solid var(--line)}
+.logoWrap{text-align:center}
+.logoMark{width:92px;height:92px;margin:0 auto;border-radius:28px;background:linear-gradient(145deg,var(--acc2),var(--me2));display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 14px 34px rgba(124,58,237,.45);transform:rotate(-4deg)}
+.logoMark svg{width:52px;height:52px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.title{font-size:34px;text-align:center;color:var(--acc);font-weight:900;margin-top:12px}
+.sub{text-align:center;color:var(--mut);line-height:1.75}
+.err{color:var(--danger);text-align:center;min-height:20px;font-size:14px}
+.demo{background:#fffbeb;color:#92400e;border:1.5px dashed var(--orange);border-radius:16px;padding:13px;text-align:center;line-height:1.85;font-size:15px}
+body.dark .demo{background:#2e2508;color:#fbbf24}
+.list{flex:1;overflow-y:auto;padding:12px 12px 6px;scrollbar-width:none}
+.list::-webkit-scrollbar{display:none}
+.row{display:flex;gap:12px;padding:13px 14px;align-items:center;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:20px;margin-bottom:10px;box-shadow:0 3px 12px rgba(91,33,182,.06);transition:transform .15s;content-visibility:auto;contain-intrinsic-size:76px}
+.row:active{transform:scale(.985)}
+.row .grow{flex:1;min-width:0}
+.row .name{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.row .last{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;display:flex;align-items:center;gap:5px}
+.badge{background:linear-gradient(135deg,var(--orange),#f97316);color:#fff;border-radius:999px;min-width:23px;height:23px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;padding:0 6px}
+.time{color:var(--mut);font-size:11px}
+.tabs{display:flex;background:var(--panel);margin:8px 14px calc(12px + env(safe-area-inset-bottom));border-radius:26px;box-shadow:var(--shadow);border:1px solid var(--line);padding:7px;gap:4px;z-index:6}
+.tabs button{flex:1;background:none;border:0;color:var(--mut);padding:8px 0 6px;font-size:12px;font-weight:600;cursor:pointer;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .25s}
+.tabs button .ic svg{width:24px;height:24px;transition:transform .25s}
+.tabs button.on{color:#fff;background:linear-gradient(135deg,var(--acc2),var(--me2));box-shadow:0 6px 16px rgba(124,58,237,.4)}
+.tabs button.on .ic svg{transform:scale(1.18)}
+#msgs{flex:1;overflow-y:auto;padding:16px 12px;display:flex;flex-direction:column;gap:6px;background:radial-gradient(circle at 85% 0%,rgba(168,85,247,.12),transparent 45%),var(--bg);scrollbar-width:none}
+#msgs::-webkit-scrollbar{display:none}
+.bubble{max-width:80%;padding:9px 13px 6px;border-radius:19px;position:relative;word-break:break-word;line-height:1.6;font-size:15.5px;box-shadow:0 2px 8px rgba(30,20,60,.10);animation:pop .22s ease;content-visibility:auto}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+.bubble.me{align-self:flex-start;background:linear-gradient(140deg,var(--me1),var(--me2));color:#fff;border-bottom-right-radius:5px}
+.bubble.them{align-self:flex-end;background:var(--them);border:1px solid var(--line);border-bottom-left-radius:5px}
+.bubble .who{color:var(--acc);font-size:12.5px;font-weight:800;margin-bottom:2px}
+.bubble .meta{font-size:10.5px;opacity:.75;text-align:left;margin-top:3px;direction:ltr;display:flex;align-items:center;gap:3px;justify-content:flex-end}
+.bubble img{max-width:100%;border-radius:13px;display:block}
+.bubble audio{width:220px;height:38px}
+.tick{color:#fbbf24;display:inline-flex}
+.tick svg,.ticks svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.composer{display:flex;gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));align-items:flex-end;background:var(--panel);border-top:1px solid var(--line)}
+.composer textarea{flex:1;border-radius:24px;resize:none;max-height:110px;padding:12px 17px;background:var(--bg)}
+.sendbtn{background:linear-gradient(140deg,var(--acc2),var(--me2));color:#fff;border:0;width:49px;height:49px;border-radius:50%;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(124,58,237,.4);transition:transform .15s}
+.sendbtn:active{transform:scale(.92)}
+.sendbtn .ic svg{width:23px;height:23px}
+.sendbtn.rec{background:linear-gradient(140deg,#fb7185,#e11d48);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.13)}}
+#emojiBar{display:none;flex-wrap:wrap;gap:2px;padding:9px;background:var(--panel);max-height:155px;overflow-y:auto}
+#emojiBar.on{display:flex}
+#emojiBar button{background:none;border:0;font-size:25px;cursor:pointer;padding:4px}
+.modal{position:fixed;inset:0;background:rgba(24,12,50,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:50;padding:18px}
+.modal.on{display:flex}
+.card{background:var(--panel);border-radius:26px;padding:24px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:13px;max-height:90dvh;overflow-y:auto;box-shadow:var(--shadow);animation:pop .25s ease}
+.card h2{font-size:19px;display:flex;align-items:center;gap:9px;color:var(--acc)}
+.fab{position:fixed;bottom:104px;left:18px;width:60px;height:60px;border-radius:21px;background:linear-gradient(140deg,var(--orange),#f97316);color:#fff;border:0;cursor:pointer;box-shadow:0 10px 24px rgba(249,115,22,.45);z-index:6;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.fab:active{transform:scale(.92) rotate(-4deg)}
+.fab .ic svg{width:27px;height:27px}
+.statusRing{border:3px solid var(--acc2);padding:2.5px;border-radius:50%}
+.toast{position:fixed;bottom:112px;right:50%;transform:translateX(50%);background:#241b3d;color:#fff;padding:12px 22px;border-radius:999px;z-index:99;display:none;font-size:14px;max-width:90%;text-align:center;box-shadow:var(--shadow)}
+.callui{position:fixed;inset:0;background:linear-gradient(180deg,#4c1d95,#17112b);z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;text-align:center;padding:24px}
+.callui.on{display:flex}
+.callui .avatar{width:128px;height:128px;font-size:54px}
+.callbtns{display:flex;gap:36px;margin-top:26px}
+.callbtn{width:68px;height:68px;border-radius:50%;border:0;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.callbtn .ic svg{width:30px;height:30px}
+.callbtn.hang .ic{transform:rotate(135deg)}
+#remoteVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+#localVideo{position:absolute;top:16px;left:16px;width:105px;height:150px;object-fit:cover;border-radius:16px;display:none;z-index:2;border:2px solid #fff}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:15px 16px;background:var(--panel);border:1px solid var(--line);border-radius:18px;margin:0 2px 10px;gap:10px}
+.switch .lbl{display:flex;align-items:center;gap:10px;font-weight:600}
+.switch .lbl .ic{color:var(--acc)}
+.empty{text-align:center;color:var(--mut);padding:46px 24px;line-height:2}
+.empty .ic{color:var(--acc2);margin-bottom:8px}
+.empty .ic svg{width:54px;height:54px}
+.typing{color:var(--acc);font-size:13px;font-weight:600}
+label{font-size:13px;color:var(--mut);font-weight:600}
+.headMe{display:flex;align-items:center;gap:11px;flex:1;min-width:0}
+.headMe .avatar{width:46px;height:46px}
+#themeReveal{position:fixed;border-radius:50%;pointer-events:none;z-index:200;transform:translate(-50%,-50%) scale(0)}
+</style>
+</head>
+<body>
+
+<!-- AUTH: phone -->
+<section id="scr-phone" class="screen on">
+ <div class="center"><div class="authcard">
+  <div class="logoWrap"><div class="logoMark" data-ic="logo"></div></div><div class="title">راسلني</div>
+  <p class="sub">راسل أي حد باليوزر بتاعه،<br>من غير ما حد يعرف رقمك</p>
+  <label>رقم الموبايل</label>
+  <div class="field"><span class="ic" data-ic="phone"></span><input id="in-phone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:left"></div>
+  <button class="btn" onclick="requestOtp()">ابعت كود التفعيل <span class="ic sm" data-ic="send"></span></button>
+  <div class="err" id="err-phone"></div>
+  <button class="link" onclick="show('scr-login')">عندي حساب، سجّل دخول</button>
+ </div></div>
+</section>
+
+<!-- AUTH: otp -->
+<section id="scr-otp" class="screen">
+ <div class="center"><div class="authcard">
+  <div class="logoWrap"><div class="logoMark" data-ic="mail"></div></div><div class="title" style="font-size:24px">كود التفعيل</div>
+  <p class="sub" id="otp-sub">كتبنا كود من 6 أرقام لرقمك</p>
+  <div class="demo" id="demo-box" style="display:none"></div>
+  <input id="in-otp" type="tel" inputmode="numeric" maxlength="6" placeholder="------" dir="ltr" style="text-align:center;font-size:28px;letter-spacing:8px">
+  <button class="btn" onclick="verifyOtp()">تفعيل <span class="ic sm" data-ic="check"></span></button>
+  <div class="err" id="err-otp"></div>
+  <button class="link" onclick="requestOtp(true)">ابعت الكود تاني</button>
+  <button class="link" onclick="show('scr-phone')">غيّر الرقم</button>
+ </div></div>
+</section>
+
+<!-- AUTH: register -->
+<section id="scr-register" class="screen">
+ <div class="center"><div class="authcard">
+  <div class="title" style="font-size:25px">اعمل حسابك</div>
+  <p class="sub">اختار يوزر، هو ده اللي الناس هتراسلك بيه</p>
+  <div style="text-align:center">
+    <div class="avatar" id="reg-avatar" style="width:88px;height:88px;font-size:38px;margin:0 auto;cursor:pointer" onclick="document.getElementById('reg-photo').click()"><span class="ic lg" data-ic="camera"></span></div>
+    <input type="file" id="reg-photo" accept="image/*" hidden onchange="pickAvatar(this,'reg')">
+    <div class="sub" style="font-size:13px;margin-top:6px">دوس عشان تحط صورة (اختياري)</div>
+  </div>
+  <label>اسمك</label><input id="in-name" placeholder="مثال: يزيد أحمد">
+  <label>اليوزر @</label><input id="in-username" placeholder="yazeed" dir="ltr" style="text-align:left">
+  <label>كلمة السر</label><input id="in-pass" type="password" placeholder="6 حروف أو أرقام على الأقل">
+  <button class="btn" onclick="register()">إنشاء الحساب <span class="ic sm" data-ic="send"></span></button>
+  <div class="err" id="err-reg"></div>
+ </div></div>
+</section>
+
+<!-- AUTH: login -->
+<section id="scr-login" class="screen">
+ <div class="center"><div class="authcard">
+  <div class="logoWrap"><div class="logoMark" data-ic="logo"></div></div><div class="title">راسلني</div>
+  <label>رقم الموبايل أو اليوزر</label>
+  <div class="field"><span class="ic" data-ic="user"></span><input id="in-login-id" placeholder="01xxxxxxxxx أو @yazeed" dir="ltr" style="text-align:left"></div>
+  <label>كلمة السر</label><input id="in-login-pass" type="password">
+  <button class="btn" onclick="login()">دخول</button>
+  <div class="err" id="err-login"></div>
+  <button class="link" onclick="show('scr-phone')">حساب جديد برقم الموبايل</button>
+ </div></div>
+</section>
+
+<!-- MAIN -->
+<section id="scr-main" class="screen">
+ <header><div class="headMe"><div class="avatar" id="head-avatar"></div><div style="min-width:0"><h1>راسلني</h1><div class="sub2" id="head-username" dir="ltr" style="text-align:right"></div></div></div>
+  <button class="iconbtn" onclick="openSearch()" title="بحث"><span class="ic " data-ic="search"></span></button>
+  <button class="iconbtn" onclick="openGroup()" title="مجموعة جديدة"><span class="ic " data-ic="group"></span></button>
+ </header>
+ <div class="list" id="chat-list"></div>
+ <button class="fab" onclick="openSearch()"><span class="ic " data-ic="edit"></span></button>
+ <nav class="tabs">
+  <button class="on" onclick="tab('chats',this)"><span class="ic " data-ic="chat"></span>المحادثات</button>
+  <button onclick="tab('status',this)"><span class="ic " data-ic="status"></span>الحالات</button>
+  <button onclick="tab('settings',this)"><span class="ic " data-ic="settings"></span>الإعدادات</button>
+ </nav>
+</section>
+
+<!-- STATUS -->
+<section id="scr-status" class="screen">
+ <header><h1>الحالات</h1><button class="iconbtn" onclick="openStatusNew()"><span class="ic " data-ic="plus"></span></button></header>
+ <div class="list" id="status-list"></div>
+ <nav class="tabs">
+  <button onclick="tab('chats',this)"><span class="ic " data-ic="chat"></span>المحادثات</button>
+  <button class="on" onclick="tab('status',this)"><span class="ic " data-ic="status"></span>الحالات</button>
+  <button onclick="tab('settings',this)"><span class="ic " data-ic="settings"></span>الإعدادات</button>
+ </nav>
+</section>
+
+<!-- SETTINGS -->
+<section id="scr-settings" class="screen">
+ <header><h1>الإعدادات</h1></header>
+ <div class="list">
+  <div class="row" style="cursor:default">
+    <div class="avatar" id="set-avatar" onclick="document.getElementById('set-photo').click()" style="cursor:pointer"><span class="ic lg" data-ic="user"></span></div>
+    <input type="file" id="set-photo" accept="image/*" hidden onchange="pickAvatar(this,'set')">
+    <div class="grow"><div class="name" id="set-name"></div><div class="last" id="set-username" dir="ltr" style="text-align:right"></div></div>
+  </div>
+  <div style="padding:16px;display:flex;flex-direction:column;gap:10px">
+    <label>الاسم</label><input id="set-name-in">
+    <button class="btn ghost" onclick="saveProfile()">حفظ الاسم والصورة</button>
+  </div>
+  <div class="switch"><span class="lbl"><span class="ic " data-ic="moon"></span>الوضع الليلي</span><input type="checkbox" id="theme-sw" style="width:auto;transform:scale(1.5)" onchange="toggleTheme(this.checked,event)"></div>
+  <div class="switch"><span class="lbl"><span class="ic " data-ic="lock"></span>رقم موبايلك</span><span style="color:var(--mut)">مخفي دايمًا، الناس تشوف يوزرك بس</span></div>
+  <div style="padding:16px;display:flex;flex-direction:column;gap:10px">
+    <button class="btn ghost" onclick="checkAppUpdate()"><span class="ic" data-ic="refresh"></span>تحديث التطبيق</button>
+    <div class="sub" style="font-size:13px">إصدار الواجهة <span id="app-ver"></span> — التحديث بيوصلك تلقائيًا أول ما تفتح التطبيق وانت متصل بالنت</div>
+    <button class="btn ghost" onclick="logout()">تسجيل الخروج</button>
+    <button class="btn danger" onclick="deleteAccount()">حذف الحساب نهائيًا</button>
+  </div>
+ </div>
+ <nav class="tabs">
+  <button onclick="tab('chats',this)"><span class="ic " data-ic="chat"></span>المحادثات</button>
+  <button onclick="tab('status',this)"><span class="ic " data-ic="status"></span>الحالات</button>
+  <button class="on" onclick="tab('settings',this)"><span class="ic " data-ic="settings"></span>الإعدادات</button>
+ </nav>
+</section>
+
+<!-- CHAT -->
+<section id="scr-chat" class="screen">
+ <header>
+  <button class="iconbtn" onclick="closeChat()"><span class="ic " data-ic="back"></span></button>
+  <div class="avatar sm" id="chat-avatar"><span class="ic " data-ic="user"></span></div>
+  <div style="flex:1;min-width:0;cursor:pointer" onclick="chatInfo()">
+    <div id="chat-title" style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+    <div id="chat-sub" style="font-size:12px;color:var(--mut)"></div>
+  </div>
+  <button class="iconbtn" id="btn-vcall" onclick="startCall('video')"><span class="ic " data-ic="video"></span></button>
+  <button class="iconbtn" id="btn-acall" onclick="startCall('voice')"><span class="ic " data-ic="phone"></span></button>
+ </header>
+ <div id="msgs"></div>
+ <div id="emojiBar"></div>
+ <div class="composer">
+  <button class="iconbtn" onclick="toggleEmoji()"><span class="ic " data-ic="smile"></span></button>
+  <button class="iconbtn" onclick="document.getElementById('chat-photo').click()"><span class="ic " data-ic="camera"></span></button>
+  <input type="file" id="chat-photo" accept="image/*" hidden onchange="sendPhoto(this)">
+  <textarea id="in-msg" rows="1" placeholder="اكتب رسالة..." oninput="onTyping()"></textarea>
+  <button class="sendbtn" id="btn-send" onclick="sendOrRecord()"><span class="ic " data-ic="mic"></span></button>
+ </div>
+</section>
+
+<!-- SEARCH modal -->
+<div class="modal" id="modal-search"><div class="card">
+ <h2><span class="ic " data-ic="edit"></span>محادثة جديدة</h2>
+ <input id="in-search" placeholder="ابحث باليوزر @..." oninput="doSearch()">
+ <div id="search-results" style="max-height:320px;overflow-y:auto"></div>
+ <button class="btn ghost" onclick="closeModal('modal-search')">إغلاق</button>
+</div></div>
+
+<!-- GROUP modal -->
+<div class="modal" id="modal-group"><div class="card">
+ <h2><span class="ic " data-ic="group"></span>مجموعة جديدة</h2>
+ <input id="in-group-name" placeholder="اسم المجموعة">
+ <label>يوزرات الأعضاء (كل واحد في سطر أو بفاصلة)</label>
+ <textarea id="in-group-members" rows="3" placeholder="@ahmed, @sara" dir="ltr" style="text-align:left"></textarea>
+ <div class="err" id="err-group"></div>
+ <button class="btn" onclick="createGroup()">إنشاء المجموعة</button>
+ <button class="btn ghost" onclick="closeModal('modal-group')">إلغاء</button>
+</div></div>
+
+<!-- STATUS NEW modal -->
+<div class="modal" id="modal-status"><div class="card">
+ <h2><span class="ic " data-ic="status"></span>حالة جديدة</h2>
+ <textarea id="in-status" rows="3" placeholder="اكتب حالتك... (بتختفي بعد 24 ساعة)"></textarea>
+ <button class="btn" onclick="postStatusText()">نشر الحالة</button>
+ <button class="btn ghost" onclick="document.getElementById('status-photo').click()"><span class="ic sm" data-ic="camera"></span>حالة بصورة</button>
+ <input type="file" id="status-photo" accept="image/*" hidden onchange="postStatusPhoto(this)">
+ <button class="btn ghost" onclick="closeModal('modal-status')">إلغاء</button>
+</div></div>
+
+<!-- CHAT INFO modal -->
+<div class="modal" id="modal-info"><div class="card">
+ <h2 id="info-title">معلومات</h2>
+ <div id="info-body" style="display:flex;flex-direction:column;gap:10px"></div>
+ <button class="btn ghost" onclick="closeModal('modal-info')">إغلاق</button>
+</div></div>
+
+<!-- CALL UI -->
+<div class="callui" id="callui">
+ <video id="remoteVideo" autoplay playsinline></video>
+ <video id="localVideo" autoplay playsinline muted></video>
+ <div class="avatar" id="call-avatar" style="position:relative;z-index:2"><span class="ic lg" data-ic="user"></span></div>
+ <div id="call-name" style="font-size:26px;font-weight:bold;position:relative;z-index:2"></div>
+ <div id="call-state" style="color:#cfe8df;position:relative;z-index:2"></div>
+ <audio id="remoteAudio" autoplay></audio>
+ <div class="callbtns" style="position:relative;z-index:2">
+  <button class="callbtn" id="btn-accept" style="background:#25d366;display:none" onclick="acceptCall()"><span class="ic lg" data-ic="phone"></span></button>
+  <button class="callbtn" style="background:#f15c6d" class="callbtn hang" style="background:#e11d48" onclick="endCall()"><span class="ic lg" data-ic="phone"></span></button>
+ </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = "https://raselny-api.yazeedttv1.workers.dev";
+let token = localStorage.getItem("raselny_token") || "";
+let me = JSON.parse(localStorage.getItem("raselny_me") || "null");
+let phone = "", ticket = "", regAvatar = "", setAvatar = "";
+let currentChat = null, lastMsgId = 0, readUpTo = 0, pollTimer = null, listTimer = null;
+let knownUnread = {}, firstListLoad = true;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const APP_VERSION = 2;
+const ICON_PATHS = {
+ logo:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.6"/>',
+ mail:'<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m2 7 10 7L22 7"/>',
+ chat:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+ status:'<circle cx="12" cy="12" r="9" stroke-dasharray="4 3"/><circle cx="12" cy="12" r="3.2"/>',
+ settings:'<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+ group:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+ edit:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+ moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+ lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+ back:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+ video:'<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+ phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+ smile:'<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" stroke-width="2.2"/>',
+ camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+ mic:'<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>',
+ send:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',
+ checks:'<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
+ stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>',
+ crown:'<path d="m2 18 1.5-9L9 13l3-7 3 7 5.5-4L22 18Z"/><path d="M4 21h16"/>',
+ refresh:'<path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/>',
+ image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+ warn:'<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>'
+};
+const ic = (name, cls="") => `<span class="ic ${cls}"><svg viewBox="0 0 24 24">${ICON_PATHS[name]||""}</svg></span>`;
+function paintIcons(root=document){ root.querySelectorAll("[data-ic]").forEach(el=>{ el.innerHTML = `<svg viewBox="0 0 24 24">${ICON_PATHS[el.dataset.ic]||""}</svg>`; el.classList.add("ic"); }); }
+function checkAppUpdate(){
+  if (window.AndroidApp && AndroidApp.checkUpdate) { toast("بيدوّر على تحديث..."); AndroidApp.checkUpdate(); }
+  else toast("انت على آخر إصدار (" + APP_VERSION + ")");
+}
+window.onUpdateResult = function(msg){ toast(msg); };
+
+async function api(path, method = "GET", body) {
+  const r = await fetch(API + path, { method,
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+    body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({ ok: false, error: "رد غير مفهوم من الخادم" }));
+  if (!j.ok) throw new Error(j.error || "حصل خطأ");
+  return j;
+}
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("on"));
+  $(id).classList.add("on");
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 3200); }
+function avatarHtml(u, cls = "") {
+  if (u && u.avatar) return `<div class="avatar ${cls}"><img loading="lazy" decoding="async" src="${u.avatar}"></div>`;
+  const ch = u && u.name ? esc(u.name.trim()[0]) : ic("user");
+  return `<div class="avatar ${cls}">${ch}${u && u.online ? '<span class="dot"></span>' : ""}</div>`;
+}
+function fmtTime(ts) {
+  const d = new Date(ts), nowD = new Date();
+  const time = d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" });
+  if (d.toDateString() === nowD.toDateString()) return time;
+  return d.toLocaleDateString("ar-EG", { day: "numeric", month: "short" }) + " " + time;
+}
+function lastSeenText(u) {
+  if (!u) return "";
+  if (u.online) return "متصل الآن";
+  if (!u.lastSeen) return "@" + u.username;
+  return "آخر ظهور " + fmtTime(u.lastSeen);
+}
+
+// ---------- Auth ----------
+async function requestOtp(resend) {
+  const p = $("in-phone").value.trim() || phone;
+  if (!p) { $("err-phone").textContent = "اكتب رقم موبايلك"; return; }
+  phone = p;
+  try {
+    const j = await api("/api/otp/request", "POST", { phone });
+    show("scr-otp");
+    $("otp-sub").textContent = j.sent
+      ? "بعتنا كود من 6 أرقام برسالة SMS لرقم " + phone
+      : "كود التفعيل لرقم " + phone;
+    if (j.demo && j.devCode) {
+      $("demo-box").style.display = "block";
+      $("demo-box").innerHTML = ic("warn","sm") + " وضع تجريبي: خدمة رسائل SMS لسه مش مفعّلة على الخادم، فالكود بيظهر هنا مؤقتًا بدل ما يوصلك برسالة.<br><b style='font-size:24px;letter-spacing:4px'>" + j.devCode + "</b>";
+    } else $("demo-box").style.display = "none";
+    if (resend) toast("اتبعت كود جديد");
+  } catch (e) { $("err-phone").textContent = e.message; $("err-otp").textContent = e.message; }
+}
+async function verifyOtp() {
+  try {
+    const j = await api("/api/otp/verify", "POST", { phone, code: $("in-otp").value.trim() });
+    ticket = j.ticket;
+    if (j.activated && j.username) { show("scr-login"); $("in-login-id").value = phone;
+      toast("رقمك مفعّل أصلًا، سجّل دخولك بكلمة السر"); }
+    else show("scr-register");
+  } catch (e) { $("err-otp").textContent = e.message; }
+}
+function compressImage(file, maxDim, quality) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function pickAvatar(input, which) {
+  if (!input.files[0]) return;
+  const data = await compressImage(input.files[0], 256, 0.8);
+  if (which === "reg") { regAvatar = data; $("reg-avatar").innerHTML = `<img src="${data}">`; }
+  else { setAvatar = data; $("set-avatar").innerHTML = `<img src="${data}">`; }
+}
+async function register() {
+  try {
+    const j = await api("/api/register", "POST", { phone, ticket,
+      name: $("in-name").value, username: $("in-username").value,
+      password: $("in-pass").value, avatar: regAvatar });
+    saveSession(j); enterApp();
+    toast("أهلاً بيك في راسلني، يوزرك @" + j.me.username);
+  } catch (e) { $("err-reg").textContent = e.message; }
+}
+async function login() {
+  try {
+    const j = await api("/api/login", "POST",
+      { identifier: $("in-login-id").value, password: $("in-login-pass").value });
+    saveSession(j); enterApp();
+  } catch (e) { $("err-login").textContent = e.message; }
+}
+function saveSession(j) {
+  token = j.token; me = j.me;
+  localStorage.setItem("raselny_token", token);
+  localStorage.setItem("raselny_me", JSON.stringify(me));
+}
+function logout() {
+  token = ""; me = null;
+  localStorage.removeItem("raselny_token"); localStorage.removeItem("raselny_me");
+  stopPolling(); show("scr-login");
+}
+async function deleteAccount() {
+  const pass = prompt("اكتب كلمة السر عشان تأكد حذف الحساب نهائيًا:");
+  if (!pass) return;
+  try { await api("/api/account/delete", "POST", { password: pass });
+    toast("اتحذف حسابك"); logout();
+  } catch (e) { toast(e.message); }
+}
+
+// ---------- App shell ----------
+function enterApp() {
+  show("scr-main"); fillSettings();
+  try { const cache = JSON.parse(localStorage.getItem("raselny_chats_cache")||"[]");
+    if (cache.length && !$("chat-list").children.length)
+      $("chat-list").innerHTML = cache.map(c=>`<div class="row">${avatarHtml(c.peer||{name:c.title,avatar:c.avatar})}<div class="grow"><div class="name">${esc(c.title)}</div><div class="last">${esc(c.lastBody||"")}</div></div></div>`).join("");
+  } catch(e){}
+  loadChats(); startPolling();
+  if (window.AndroidApp && AndroidApp.requestPermissions) AndroidApp.requestPermissions();
+}
+function fillSettings() {
+  if (!me) return;
+  $("set-name").textContent = me.name;
+  $("set-username").textContent = "@" + me.username;
+  $("set-name-in").value = me.name;
+  $("set-avatar").innerHTML = me.avatar ? `<img src="${me.avatar}">` : esc(me.name[0] || "؟");
+  const ha = $("head-avatar"); if (ha) ha.innerHTML = me.avatar ? `<img src="${me.avatar}">` : esc(me.name[0] || "؟");
+  const hu = $("head-username"); if (hu) hu.textContent = "@" + me.username;
+  const av = $("app-ver"); if (av) av.textContent = APP_VERSION;
+  setAvatar = me.avatar || "";
+}
+async function saveProfile() {
+  try {
+    const j = await api("/api/profile", "POST", { name: $("set-name-in").value, avatar: setAvatar });
+    me = j.me; localStorage.setItem("raselny_me", JSON.stringify(me));
+    fillSettings(); toast("اتحفظ");
+  } catch (e) { toast(e.message); }
+}
+function tab(which, btn) {
+  show(which === "chats" ? "scr-main" : which === "status" ? "scr-status" : "scr-settings");
+  if (which === "status") loadStatus();
+  if (which === "chats") loadChats();
+}
+function applyTheme(dark){ document.body.classList.toggle("dark", dark);
+  localStorage.setItem("raselny_theme", dark ? "dark" : "light"); }
+function toggleTheme(dark, ev) {
+  const x = ev && ev.clientX ? ev.clientX : innerWidth/2;
+  const y = ev && ev.clientY ? ev.clientY : innerHeight/2;
+  if (document.startViewTransition) {
+    document.documentElement.style.setProperty("--tx", x+"px");
+    document.documentElement.style.setProperty("--ty", y+"px");
+    document.startViewTransition(() => applyTheme(dark));
+  } else {
+    const r = document.createElement("div"); r.id = "themeReveal";
+    r.style.cssText = `left:${x}px;top:${y}px;width:20px;height:20px;background:${dark?"#12101d":"#f3f1fb"}`;
+    document.body.appendChild(r);
+    const rad = Math.hypot(Math.max(x,innerWidth-x), Math.max(y,innerHeight-y));
+    r.animate([{transform:"translate(-50%,-50%) scale(0)",opacity:.9},
+               {transform:`translate(-50%,-50%) scale(${rad/10})`,opacity:.9}],
+              {duration:480,easing:"ease-out"}).onfinish = () => r.remove();
+    setTimeout(() => applyTheme(dark), 160);
+  }
+}
+if (localStorage.getItem("raselny_theme") === "dark") document.body.classList.add("dark");
+
+// ---------- Chats list ----------
+let lastChatsHash = "";
+async function loadChats() {
+  try {
+    const j = await api("/api/chats");
+    const hash = JSON.stringify(j.chats.map(c=>[c.id,c.lastAt,c.unread,c.typing,c.title]));
+    if (hash === lastChatsHash && $("chat-list").children.length) { firstListLoad = false; return; }
+    lastChatsHash = hash;
+    try { localStorage.setItem("raselny_chats_cache", JSON.stringify(j.chats.slice(0,30))); } catch(e){}
+    const el = $("chat-list");
+    if (!j.chats.length) {
+      el.innerHTML = `<div class="empty">${ic("chat")}<br>لسه مفيش محادثات<br>دوس زر القلم وابحث عن صاحبك باليوزر بتاعه<br>يوزرك انت: <b dir="ltr">@${esc(me.username)}</b></div>`;
+    } else {
+      el.innerHTML = j.chats.map(c => `
+        <div class="row" onclick='openChat(${JSON.stringify(c.id)},${JSON.stringify(c.title)},${JSON.stringify(c.type)},${JSON.stringify(c.peer)})'>
+          ${avatarHtml(c.peer || { name: c.title, avatar: c.avatar })}
+          <div class="grow"><div class="name">${esc(c.title)} ${c.type === "group" ? ic("group","sm") : ""}</div>
+          <div class="last">${c.typing ? '<span class="typing">بيكتب الآن...</span>' :
+            (c.lastType === "photo" ? ic("image","sm") + "صورة" : c.lastType === "voice" ? ic("mic","sm") + "رسالة صوتية" : esc(c.lastBody || "ابدأ المحادثة"))}</div></div>
+          <div style="text-align:center"><div class="time">${fmtTime(c.lastAt)}</div>
+          ${c.unread ? `<div class="badge" style="margin-top:5px">${c.unread}</div>` : ""}</div>
+        </div>`).join("");
+    }
+    // notifications for new unread
+    for (const c of j.chats) {
+      const prev = knownUnread[c.id] || 0;
+      if (!firstListLoad && c.unread > prev && (!currentChat || currentChat.id !== c.id)) {
+        notify(c.title, c.lastType === "photo" ? "صورة" : c.lastType === "voice" ? "رسالة صوتية" : c.lastBody);
+      }
+      knownUnread[c.id] = c.unread;
+    }
+    firstListLoad = false;
+  } catch (e) { if (/سجّل/.test(e.message)) logout(); }
+}
+function notify(title, text) {
+  if (window.AndroidApp && AndroidApp.notify) { AndroidApp.notify(title, text || "رسالة جديدة"); return; }
+  if (window.Notification && Notification.permission === "granted")
+    new Notification(title, { body: text || "رسالة جديدة" });
+}
+
+// ---------- Search / group ----------
+function openSearch() { $("modal-search").classList.add("on"); $("in-search").focus(); }
+function openGroup() { $("modal-group").classList.add("on"); }
+function closeModal(id) { $(id).classList.remove("on"); }
+let searchTimer;
+function doSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(async () => {
+    const q = $("in-search").value.trim();
+    if (q.length < 2) { $("search-results").innerHTML = ""; return; }
+    try {
+      const j = await api("/api/users/search?q=" + encodeURIComponent(q));
+      $("search-results").innerHTML = j.users.length ? j.users.map(u => `
+        <div class="row" onclick="startDm('${esc(u.username)}')">
+          ${avatarHtml(u)}<div class="grow"><div class="name">${esc(u.name)}</div>
+          <div class="last" dir="ltr" style="text-align:right">@${esc(u.username)}${u.online ? " · متصل" : ""}</div></div>
+        </div>`).join("")
+        : `<div class="empty">مفيش حد باليوزر ده</div>`;
+    } catch (e) { toast(e.message); }
+  }, 350);
+}
+async function startDm(username) {
+  try {
+    const j = await api("/api/chats/dm", "POST", { username });
+    closeModal("modal-search");
+    openChat(j.chatId, j.peer.name, "dm", j.peer);
+  } catch (e) { toast(e.message); }
+}
+async function createGroup() {
+  try {
+    const members = $("in-group-members").value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+    const j = await api("/api/groups/create", "POST", { name: $("in-group-name").value, members });
+    closeModal("modal-group"); toast("اتعملت المجموعة");
+    openChat(j.chatId, $("in-group-name").value, "group", null);
+  } catch (e) { $("err-group").textContent = e.message; }
+}
+
+// ---------- Chat view ----------
+function openChat(id, title, type, peer) {
+  currentChat = { id, title, type, peer };
+  lastMsgId = 0; readUpTo = 0;
+  $("chat-title").textContent = title;
+  $("chat-sub").textContent = type === "group" ? "مجموعة" : lastSeenText(peer);
+  $("chat-avatar").innerHTML = peer && peer.avatar ? `<img src="${peer.avatar}">`
+    : esc((title || "؟")[0]);
+  $("btn-acall").style.display = $("btn-vcall").style.display = type === "dm" ? "" : "none";
+  $("msgs").innerHTML = "";
+  show("scr-chat");
+  loadMessages(true);
+}
+function closeChat() { currentChat = null; show("scr-main"); loadChats(); }
+async function loadMessages(scroll) {
+  if (!currentChat) return;
+  try {
+    const j = await api(`/api/chats/${currentChat.id}/messages?after=${lastMsgId}`);
+    readUpTo = j.readUpTo || readUpTo;
+    if (j.peer) { currentChat.peer = j.peer;
+      $("chat-sub").innerHTML = j.typing ? '<span class="typing">بيكتب الآن...</span>' : esc(lastSeenText(j.peer)); }
+    else if (j.typing) $("chat-sub").innerHTML = `<span class="typing">${esc(j.typing)} بيكتب...</span>`;
+    else if (currentChat.type === "group") $("chat-sub").textContent = "مجموعة";
+    let added = false;
+    for (const m of j.messages) {
+      if (m.id <= lastMsgId) continue;
+      lastMsgId = m.id; appendMsg(m); added = true;
+    }
+    updateTicks();
+    if (added || scroll) $("msgs").scrollTop = $("msgs").scrollHeight;
+  } catch (e) {}
+}
+function appendMsg(m) {
+  const mine = m.senderId === me.id;
+  const div = document.createElement("div");
+  div.className = "bubble " + (mine ? "me" : "them");
+  div.dataset.mid = m.id; div.dataset.mine = mine ? "1" : "";
+  let inner = "";
+  if (!mine && currentChat.type === "group")
+    inner += `<div class="who">${esc(m.senderName)} <span dir="ltr">@${esc(m.username)}</span></div>`;
+  if (m.type === "photo") inner += `<img loading="lazy" decoding="async" src="${m.media}">` + (m.body ? `<div>${esc(m.body)}</div>` : "");
+  else if (m.type === "voice") inner += `<audio controls src="${m.media}"></audio>`;
+  else inner += `<div>${esc(m.body).replace(/\n/g, "<br>")}</div>`;
+  inner += `<div class="meta">${fmtTime(m.created)} ${mine ? `<span class="ticks">${ic("checks")}</span>` : ""}</div>`;
+  div.innerHTML = inner;
+  const box = $("msgs"); box.appendChild(div);
+  while (box.children.length > 300) box.removeChild(box.firstChild);
+}
+function updateTicks() {
+  document.querySelectorAll(".bubble[data-mine='1'] .ticks").forEach((el, i, all) => {
+    const mid = +el.closest(".bubble").dataset.mid;
+    el.innerHTML = mid <= readUpTo ? `<span class="tick">${ic("checks")}</span>` : ic("checks");
+    el.title = mid <= readUpTo ? "اتقرت" : "وصلت";
+  });
+}
+let typingSent = 0;
+function onTyping() {
+  const has = $("in-msg").value.trim().length > 0;
+  $("btn-send").innerHTML = ic(has ? "send" : "mic");
+  if (has && Date.now() - typingSent > 3000 && currentChat) {
+    typingSent = Date.now();
+    api(`/api/chats/${currentChat.id}/typing`, "POST", {}).catch(() => {});
+  }
+}
+async function sendMsg(type, body, media) {
+  const j = await api(`/api/chats/${currentChat.id}/send`, "POST", { type, body, media });
+  await loadMessages(true);
+  return j;
+}
+async function sendOrRecord() {
+  const text = $("in-msg").value.trim();
+  if (text) {
+    $("in-msg").value = ""; onTyping();
+    try { await sendMsg("text", text); } catch (e) { toast(e.message); }
+  } else toggleRecord();
+}
+$("in-msg").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendOrRecord(); }
+});
+async function sendPhoto(input) {
+  if (!input.files[0]) return;
+  try {
+    const data = await compressImage(input.files[0], 1080, 0.75);
+    await sendMsg("photo", "", data);
+  } catch (e) { toast("مش قادر أبعت الصورة: " + e.message); }
+  input.value = "";
+}
+// voice notes
+let recorder = null, recChunks = [];
+async function toggleRecord() {
+  if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recorder = new MediaRecorder(stream);
+    recChunks = [];
+    recorder.ondataavailable = (e) => recChunks.push(e.data);
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      $("btn-send").classList.remove("rec"); $("btn-send").innerHTML = ic("mic");
+      const blob = new Blob(recChunks, { type: recorder.mimeType || "audio/webm" });
+      if (blob.size < 800) { toast("الرسالة الصوتية قصيرة أوي"); return; }
+      if (blob.size > 600000) { toast("الرسالة الصوتية طويلة أوي"); return; }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try { await sendMsg("voice", "", reader.result); }
+        catch (e) { toast(e.message); }
+      };
+      reader.readAsDataURL(blob);
+    };
+    recorder.start();
+    $("btn-send").classList.add("rec"); $("btn-send").innerHTML = ic("stop");
+    toast("بيسجل... دوس زر الإيقاف عشان تبعت");
+  } catch (e) { toast("محتاج إذن الميكروفون عشان الرسائل الصوتية"); }
+}
+// emoji
+const EMOJIS = "😀😂🤣😊😍😘😎🤔😅😭😡👍👎👏🙏💪🔥❤️💔🎉🌹☀️🌙⭐⚽🍕☕🚗🏠📱💻🎵🎮📚✈️💰✅❌⚠️👋🤝🫡🥳😴🤲🕌🇪🇬".match(/./gu) || [];
+$("emojiBar").innerHTML = EMOJIS.map(e => `<button onclick="addEmoji('${e}')">${e}</button>`).join("");
+function toggleEmoji() { $("emojiBar").classList.toggle("on"); }
+function addEmoji(e) { $("in-msg").value += e; onTyping(); $("in-msg").focus(); }
+
+// chat info / group admin
+async function chatInfo() {
+  if (!currentChat) return;
+  $("info-title").textContent = currentChat.title;
+  let html = "";
+  if (currentChat.type === "dm" && currentChat.peer) {
+    const p = currentChat.peer;
+    html = `<div style="text-align:center">${avatarHtml(p)}</div>
+      <div class="sub">${esc(p.name)}<br><span dir="ltr">@${esc(p.username)}</span><br>${esc(lastSeenText(p))}<br>رقمه مخفي</div>`;
+  } else {
+    try {
+      const j = await api(`/api/chats/${currentChat.id}/members`);
+      html = j.members.map(u => `<div class="row" style="border:0;padding:8px 0">${avatarHtml(u, "sm")}
+        <div class="grow"><div class="name">${esc(u.name)} ${u.role === "admin" ? ic("crown","sm") : ""}</div>
+        <div class="last" dir="ltr" style="text-align:right">@${esc(u.username)}</div></div>
+        ${u.id !== me.id ? `<button class="link" style="color:var(--danger)" onclick="removeMember('${u.id}')">شيل</button>` : ""}
+        </div>`).join("") +
+        `<input id="in-add-member" placeholder="يوزر عضو جديد @..." dir="ltr" style="text-align:left">
+         <button class="btn ghost" onclick="addMember()">${ic("plus","sm")}ضيف عضو</button>
+         <input id="in-rename" placeholder="اسم جديد للمجموعة">
+         <button class="btn ghost" onclick="renameGroup()">${ic("edit","sm")}غيّر الاسم (للمشرف)</button>
+         <button class="btn danger" onclick="leaveGroup()">اخرج من المجموعة</button>`;
+    } catch (e) { html = `<div class="err">${esc(e.message)}</div>`; }
+  }
+  $("info-body").innerHTML = html;
+  $("modal-info").classList.add("on");
+}
+async function addMember() {
+  try { await api(`/api/chats/${currentChat.id}/add`, "POST", { username: $("in-add-member").value });
+    toast("اتضاف"); chatInfo(); } catch (e) { toast(e.message); }
+}
+async function removeMember(userId) {
+  try { await api(`/api/chats/${currentChat.id}/remove`, "POST", { userId });
+    toast("اتشال"); chatInfo(); } catch (e) { toast(e.message); }
+}
+async function renameGroup() {
+  try { await api(`/api/chats/${currentChat.id}/rename`, "POST", { name: $("in-rename").value });
+    currentChat.title = $("in-rename").value; $("chat-title").textContent = currentChat.title;
+    toast("اتغير الاسم"); } catch (e) { toast(e.message); }
+}
+async function leaveGroup() {
+  try { await api(`/api/chats/${currentChat.id}/leave`, "POST", {});
+    closeModal("modal-info"); closeChat(); } catch (e) { toast(e.message); }
+}
+
+// ---------- Status ----------
+function openStatusNew() { $("modal-status").classList.add("on"); }
+async function loadStatus() {
+  try {
+    const j = await api("/api/status");
+    const el = $("status-list");
+    el.innerHTML = j.statuses.length ? j.statuses.map(s => `
+      <div class="row" onclick="viewStatus(${JSON.stringify(s).replace(/"/g, "&quot;")})">
+        <div class="statusRing">${avatarHtml(s)}</div>
+        <div class="grow"><div class="name">${esc(s.name)} ${s.userId === me.id ? "(أنا)" : ""}</div>
+        <div class="last">${s.type === "photo" ? ic("image","sm") + "صورة" : esc(s.body)} · ${fmtTime(s.created)}</div></div>
+      </div>`).join("")
+      : `<div class="empty">${ic("status")}<br>مفيش حالات دلوقتي<br>دوس زر + وانشر حالتك، بتختفي بعد 24 ساعة</div>`;
+  } catch (e) { toast(e.message); }
+}
+function viewStatus(s) {
+  $("info-title").textContent = "حالة " + s.name;
+  $("info-body").innerHTML = (s.type === "photo"
+    ? `<img src="${s.media}" style="width:100%;border-radius:12px">` : "")
+    + `<div class="sub" style="font-size:18px;color:var(--txt)">${esc(s.body)}</div>
+       <div class="sub">${fmtTime(s.created)} · <span dir="ltr">@${esc(s.username)}</span></div>`;
+  $("modal-info").classList.add("on");
+}
+async function postStatusText() {
+  try { await api("/api/status", "POST", { type: "text", body: $("in-status").value });
+    closeModal("modal-status"); $("in-status").value = ""; loadStatus(); toast("اتنشرت حالتك");
+  } catch (e) { toast(e.message); }
+}
+async function postStatusPhoto(input) {
+  if (!input.files[0]) return;
+  try {
+    const data = await compressImage(input.files[0], 1080, 0.75);
+    await api("/api/status", "POST", { type: "photo", media: data, body: $("in-status").value });
+    closeModal("modal-status"); loadStatus(); toast("اتنشرت حالتك");
+  } catch (e) { toast(e.message); }
+  input.value = "";
+}
+
+// ---------- Calls (WebRTC) ----------
+let pc = null, localStream = null, activeCall = null, callPoll = null, iceSeen = 0;
+const RTC_CFG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" }] };
+function showCallUI(name, state, incoming) {
+  $("callui").classList.add("on");
+  $("call-name").textContent = name;
+  $("call-state").textContent = state;
+  $("btn-accept").style.display = incoming ? "" : "none";
+}
+async function setupPc(kind) {
+  localStream = await navigator.mediaDevices.getUserMedia(
+    { audio: true, video: kind === "video" ? { facingMode: "user" } : false });
+  pc = new RTCPeerConnection(RTC_CFG);
+  localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+  if (kind === "video") { $("localVideo").srcObject = localStream; $("localVideo").style.display = "block"; }
+  pc.ontrack = (e) => {
+    if (kind === "video") { $("remoteVideo").srcObject = e.streams[0]; $("remoteVideo").style.display = "block"; }
+    else $("remoteAudio").srcObject = e.streams[0];
+     $("call-state").textContent = "متصل";
+  };
+  pc.onicecandidate = (e) => {
+    if (e.candidate && activeCall)
+      api(`/api/calls/${activeCall.id}/ice`, "POST", { candidate: e.candidate }).catch(() => {});
+  };
+  pc.onconnectionstatechange = () => {
+    if (["disconnected", "failed", "closed"].includes(pc.connectionState)) cleanupCall("انتهت المكالمة");
+  };
+}
+async function startCall(kind) {
+  if (!currentChat || !currentChat.peer) return;
+  try {
+    showCallUI(currentChat.title, kind === "video" ? "مكالمة فيديو... بيتصل" : "بيتصل...", false);
+    await setupPc(kind);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    const j = await api("/api/calls/start", "POST",
+      { username: currentChat.peer.username, kind, offer });
+    activeCall = { id: j.callId, kind, outgoing: true };
+    iceSeen = 0; pollCall();
+  } catch (e) { toast("مش قادر أبدأ المكالمة: " + e.message); cleanupCall(); }
+}
+async function checkIncoming() {
+  if (activeCall || !token) return;
+  try {
+    const j = await api("/api/calls/incoming");
+    if (j.call) {
+      activeCall = { id: j.call.id, kind: j.call.kind, offer: j.call.offer, incoming: true };
+      showCallUI(j.call.from.name, j.call.kind === "video" ? "مكالمة فيديو واردة" : "مكالمة صوتية واردة", true);
+      $("call-avatar").innerHTML = j.call.from.avatar ? `<img src="${j.call.from.avatar}">` : esc(j.call.from.name[0]);
+      notify("مكالمة واردة", j.call.from.name + " بيتصل بيك في راسلني");
+      if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
+    }
+  } catch (e) {}
+}
+async function acceptCall() {
+  if (!activeCall) return;
+  try {
+    $("btn-accept").style.display = "none";
+    $("call-state").textContent = "بيوصل...";
+    await setupPc(activeCall.kind);
+    await pc.setRemoteDescription(new RTCSessionDescription(activeCall.offer));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    await api(`/api/calls/${activeCall.id}/answer`, "POST", { answer });
+    iceSeen = 0; pollCall();
+  } catch (e) { toast("مش قادر أرد: " + e.message); endCall(); }
+}
+function pollCall() {
+  clearInterval(callPoll);
+  callPoll = setInterval(async () => {
+    if (!activeCall) return;
+    try {
+      const j = await api(`/api/calls/${activeCall.id}/state`);
+      if (j.status === "ended" || j.status === "rejected") { cleanupCall("انتهت المكالمة"); return; }
+      if (activeCall.outgoing && j.answer && pc && !pc.currentRemoteDescription) {
+        await pc.setRemoteDescription(new RTCSessionDescription(j.answer));
+         $("call-state").textContent = "متصل";
+      }
+      const ice = j.ice || [];
+      for (; iceSeen < ice.length; iceSeen++) {
+        try { await pc.addIceCandidate(new RTCIceCandidate(ice[iceSeen])); } catch (e) {}
+      }
+    } catch (e) {}
+  }, 1500);
+}
+async function endCall() {
+  if (activeCall) {
+    const status = activeCall.incoming && !pc ? "rejected" : "ended";
+    api(`/api/calls/${activeCall.id}/end`, "POST", { status }).catch(() => {});
+  }
+  cleanupCall();
+}
+function cleanupCall(msg) {
+  clearInterval(callPoll);
+  if (pc) { pc.close(); pc = null; }
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  activeCall = null;
+  $("callui").classList.remove("on");
+  $("remoteVideo").style.display = $("localVideo").style.display = "none";
+  if (msg) toast(msg);
+}
+
+// ---------- Polling ----------
+function startPolling() {
+  stopPolling();
+  listTimer = setInterval(() => {
+    if (document.hidden) return;
+    if ($("scr-main").classList.contains("on")) loadChats();
+    checkIncoming();
+  }, 5000);
+  pollTimer = setInterval(() => { if (currentChat && !document.hidden) loadMessages(false); }, 2500);
+}
+function stopPolling() { clearInterval(listTimer); clearInterval(pollTimer); }
+
+// back button (Android bridge calls this)
+window.onAndroidBack = function () {
+  if ($("callui").classList.contains("on")) { endCall(); return true; }
+  if (document.querySelector(".modal.on")) {
+    document.querySelectorAll(".modal.on").forEach(m => m.classList.remove("on")); return true; }
+  if (currentChat) { closeChat(); return true; }
+  if (!$("scr-main").classList.contains("on") && token) { show("scr-main"); return true; }
+  return false;
+};
+
+// boot
+$("theme-sw").checked = localStorage.getItem("raselny_theme") === "dark";
+paintIcons();
+if (window.AndroidApp && AndroidApp.checkUpdateSilent) setTimeout(() => AndroidApp.checkUpdateSilent(), 2500);
+if (token && me) {
+  api("/api/me").then(j => { me = j.me; localStorage.setItem("raselny_me", JSON.stringify(me)); enterApp(); })
+    .catch(() => { show("scr-login"); });
+} else show("scr-phone");
+</script>
+</body>
+</html>
