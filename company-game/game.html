@@ -43,7 +43,7 @@ label{font-size:13px;font-weight:700;display:block;margin:10px 0 5px}
 .pill.g{background:#e2f6ec;color:var(--grn)} .pill.o{background:#fff1de;color:#c96a00} .pill.r{background:#ffe7e7;color:var(--red)}
 .avatar{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none;border:2px solid var(--line)}
 nav{position:fixed;bottom:0;right:0;left:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border:0;padding:8px 2px 6px;font-size:11px;font-family:inherit;color:var(--mut);cursor:pointer}
+nav button{flex:1;background:none;border:0;padding:8px 1px 6px;font-size:10px;font-family:inherit;color:var(--mut);cursor:pointer}
 nav button .ic{display:block;font-size:20px}
 nav button.on{color:var(--vio);font-weight:800}
 #endDay{position:fixed;bottom:74px;inset-inline-end:12px;z-index:21;background:linear-gradient(135deg,var(--org),#ff6a00);color:#fff;border:0;border-radius:30px;padding:13px 20px;font-size:15px;font-weight:800;box-shadow:0 6px 18px rgba(255,120,0,.45);cursor:pointer;font-family:inherit}
@@ -92,6 +92,7 @@ h2.sec{font-size:18px;margin:6px 2px 10px}
   <button data-tab="contracts"><span class="ic">📝</span>العقود</button>
   <button data-tab="market"><span class="ic">📈</span>السوق</button>
   <button data-tab="manage"><span class="ic">🧑‍✈️</span>الإدارة</button>
+  <button data-tab="city"><span class="ic">🌆</span>المدينة</button>
   <button data-tab="settings"><span class="ic">⚙️</span>الإعدادات</button>
 </nav>
 <div id="toast"></div>
@@ -99,7 +100,7 @@ h2.sec{font-size:18px;margin:6px 2px 10px}
 
 <script>
 'use strict';
-var GAME_VERSION=2;
+var GAME_VERSION=3;
 var $=function(id){return document.getElementById(id)};
 var fmt=function(n){return Math.round(n).toLocaleString('ar-EG')};
 var rnd=function(a,b){return a+Math.random()*(b-a)};
@@ -707,6 +708,708 @@ function act2(a,i){AU.init();ensureExt();var x=S.ext;
 // mission hooks
 var _act=act;
 act=function(a,i){_act(a,i);if(a==='sign')mission('sign');if(a==='hire')mission('hire');if(a==='assign')mission('assign');save()};
+
+
+/* ===== v3: open-world city + realism + deputy manager ===== */
+var MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','رمضان','شوال','نوفمبر','ديسمبر'];
+var HOLIDAYS={'1-1':'رأس السنة 🎉','1-7':'عيد الميلاد 🎄','4-25':'عيد تحرير سيناء 🇪🇬','5-1':'عيد العمال 🛠️','7-23':'عيد ثورة يوليو 🇪🇬','10-1':'عيد الفطر 🌙','10-2':'عيد الفطر 🌙','10-3':'عيد الفطر 🌙','12-25':'عيد الأضحى 🐑','12-26':'عيد الأضحى 🐑'};
+var DISTRICTS=[
+ {id:'res',n:'🏠 الحي السكني',desc:'بيوت وشقق، إيجارات هادية وأسعار عقارات متوسطة',mult:.8,color:'#c8e6c9'},
+ {id:'com',n:'🏙️ الحي التجاري',desc:'مولات وشركات وكافيهات، أغلى أسعار وأعلى دخل',mult:1.5,color:'#ffe0b2'},
+ {id:'ind',n:'🏭 الحي الصناعي',desc:'مصانع ومخازن، عقارات رخيصة ودخل ثابت',mult:.6,color:'#cfd8dc'}];
+var PROPLIST=[
+ {id:'p1',n:'شقة في الحي السكني',d:'res',price:180000,rent:900},
+ {id:'p2',n:'محل في الحي التجاري',d:'com',price:420000,rent:2600},
+ {id:'p3',n:'مخزن في الحي الصناعي',d:'ind',price:150000,rent:1100},
+ {id:'p4',n:'أرض على الطريق الرئيسي',d:'com',price:300000,rent:1500},
+ {id:'p5',n:'عمارة صغيرة سكنية',d:'res',price:650000,rent:3800},
+ {id:'p6',n:'مصنع صغير',d:'ind',price:800000,rent:5200}];
+var BUILDINGS=[
+ {id:'hq',n:'مقر شركتك',ic:'🏢',x:.42,y:.30,w:.16,h:.15,c:'#5b2ee5',d:'com'},
+ {id:'bank',n:'البنك',ic:'🏦',x:.08,y:.10,w:.13,h:.11,c:'#1565c0',d:'com'},
+ {id:'mall',n:'المول',ic:'🛍️',x:.72,y:.10,w:.15,h:.12,c:'#ad1457',d:'com'},
+ {id:'cafe',n:'الكافيه',ic:'☕',x:.72,y:.34,w:.12,h:.10,c:'#6d4c41',d:'com'},
+ {id:'rest',n:'المطعم',ic:'🍽️',x:.10,y:.36,w:.12,h:.10,c:'#e65100',d:'res'},
+ {id:'rival',n:'مقر المنافس',ic:'🏙️',x:.44,y:.08,w:.14,h:.12,c:'#37474f',d:'com'},
+ {id:'estate',n:'مكتب العقارات',ic:'🏘️',x:.10,y:.62,w:.13,h:.11,c:'#2e7d32',d:'res'},
+ {id:'metro',n:'محطة المترو',ic:'🚇',x:.44,y:.62,w:.15,h:.10,c:'#00838f',d:'ind'},
+ {id:'expo',n:'المعرض الكبير',ic:'🎪',x:.74,y:.60,w:.14,h:.12,c:'#6a1b9a',d:'ind'},
+ {id:'home',n:'بيتك',ic:'🏡',x:.10,y:.84,w:.12,h:.10,c:'#43a047',d:'res'},
+ {id:'gov',n:'المبنى الحكومي',ic:'🏛️',x:.72,y:.84,w:.14,h:.10,c:'#795548',d:'com'}];
+var COURSES=[
+ {id:'c1',n:'دورة قيادة وإدارة',cost:4000,skill:6,sal:1.06},
+ {id:'c2',n:'دورة تخصص متقدمة',cost:7000,skill:10,sal:1.1},
+ {id:'c3',n:'دورة لغة وتواصل',cost:3000,skill:4,sal:1.04},
+ {id:'c4',n:'شهادة احترافية دولية',cost:15000,skill:16,sal:1.18}];
+var TRIPS=[{n:'دبي 🇦🇪',cost:18000},{n:'الرياض 🇸🇦',cost:14000},{n:'إسطنبول 🇹🇷',cost:22000},{n:'لندن 🇬🇧',cost:45000}];
+function cal(day){day=day||S.day;var d0=day-1;return{year:Math.floor(d0/360)+1,month:Math.floor((d0%360)/30)+1,dom:(d0%30)+1}}
+function seasonOf(day){var m=cal(day).month;if(m===9)return{id:'ramadan',n:'🌙 رمضان'};if(m===10)return{id:'eid',n:'🎉 موسم الأعياد'};
+ if(m===12||m<=2)return{id:'winter',n:'❄️ الشتا'};if(m>=6&&m<=8)return{id:'summer',n:'☀️ الصيف'};
+ if(m>=3&&m<=5)return{id:'spring',n:'🌸 الربيع'};return{id:'autumn',n:'🍂 الخريف'}}
+function holidayOf(day){var c=cal(day);return HOLIDAYS[c.month+'-'+c.dom]||null}
+function stars(){return clamp(Math.round(S.rep/20),1,5)}
+function starsTxt(){var s=stars(),t='';for(var i=0;i<5;i++)t+=i<s?'⭐':'☆';return t}
+function mkDep(){var sk=ri(55,97);return{name:pick(NAMES),face:'🧑‍💼',skill:sk,level:1,salary:Math.round((7000+sk*110)/100)*100}}
+function ensureV3(){if(!S.ext)S.ext={supervisor:null,supCands:[],depts:{},branches:[],stock:{ipo:false,price:0,shares:0},products:[],assets:{},missions:null,reports:[],counters:{}};var x=S.ext;
+ if(!x.v3)x.v3={weather:'sunny',bank:{bal:0,stmt:[],loans:[]},insurance:false,taxedEarned:0,tenders:[],
+  family:{married:false,spouse:'',kids:0,happy:70},followers:120,travelCd:0,props:[],
+  player:{x:.5,y:.52,mode:'walk'},cityEvent:null,eventDay:0,postDay:0,
+  deputy:null,depCands:[],depCfg:{hire:true,contracts:true,sell:true,tasks:true,limit:60000},depLog:[],depActions:[]};
+ var v=x.v3;
+ if(!v.bank)v.bank={bal:0,stmt:[],loans:[]};
+ if(!v.family)v.family={married:false,spouse:'',kids:0,happy:70};
+ if(!v.player)v.player={x:.5,y:.52,mode:'walk'};
+ if(!v.depCfg)v.depCfg={hire:true,contracts:true,sell:true,tasks:true,limit:60000};
+ if(!v.depCands||!v.depCands.length)v.depCands=[mkDep(),mkDep(),mkDep()];
+ if(!v.tenders)v.tenders=[];if(!v.props)v.props=[];if(!v.depLog)v.depLog=[];if(!v.depActions)v.depActions=[];
+ if(v.followers==null)v.followers=120;if(!v.weather)v.weather='sunny';
+ return v}
+var _ensureExt=ensureExt;ensureExt=function(){_ensureExt();if(S&&S.started)ensureV3()};
+function stmt(m){var v=ensureV3();v.bank.stmt.unshift('يوم '+S.day+': '+m);v.bank.stmt=v.bank.stmt.slice(0,20)}
+function depRecord(txt,undo){var v=ensureV3();var a={day:S.day,txt:txt,undo:undo||null,done:false};
+ v.depActions.unshift(a);v.depActions=v.depActions.slice(0,15);
+ v.depLog.unshift('يوم '+S.day+': '+txt);v.depLog=v.depLog.slice(0,20);log('🧑‍💼 نائب المدير: '+txt)}
+function rollWeather(){var s=seasonOf(S.day).id,r=Math.random();
+ if(s==='winter')return r<.35?'rain':r<.5?'cloudy':r<.6?'storm':'sunny';
+ if(s==='summer')return r<.75?'sunny':r<.9?'hot':'wind';
+ return r<.55?'sunny':r<.75?'cloudy':r<.88?'wind':'rain'}
+function weatherTxt(w){return{sunny:'☀️ مشمس',hot:'🥵 حر شديد',cloudy:'☁️ غيوم',rain:'🌧️ مطر',storm:'⛈️ مطر وبرق',wind:'💨 رياح'}[w]||'☀️ مشمس'}
+function genTender(){var c=pick(CTYPES);return{id:Date.now()+Math.random(),client:pick(['وزارة التعليم','محافظة سوهاج','هيئة الطرق','جامعة حكومية','مستشفى عام']),
+ type:c.t,spec:c.s,value:ri(120,350)*1000,days:ri(10,20),work:ri(500,1000),left:ri(3,6)}}
+function v3Day(){var v=ensureV3(),notes=[];
+ v.weather=rollWeather();
+ if(v.travelCd>0)v.travelCd--;
+ // city event
+ if(Math.random()<.3){var evs=[
+   {t:'📣 مظاهرة سلمية في الشارع الرئيسي، الحركة بطيئة النهارده',f:function(){S.team.forEach(function(e){e.energy=clamp(e.energy-5,5,100)})}},
+   {t:'🚑 حادثة عربية قدام المقر، الإسعاف والشرطة في المكان',f:function(){}},
+   {t:'🎉 افتتاح مول جديد في الحي التجاري، عملاء جداد في المدينة',f:function(){S.offers.push(newOffer())}},
+   {t:'🎪 معرض كبير في المدينة جاب عملاء مهتمين بشركتك',f:function(){S.offers.push(newOffer());v.followers+=ri(20,80)}},
+   {t:'🚇 المترو اتعطل ساعة، الموظفين وصلوا متأخر',f:function(){S.team.forEach(function(e){e.energy=clamp(e.energy-8,5,100)})}}];
+  var ev=pick(evs);v.cityEvent=ev.t;v.eventDay=S.day;ev.f();log('🌆 حدث في المدينة: '+ev.t)}
+ else if(v.eventDay<S.day-1)v.cityEvent=null;
+ // tenders
+ while(v.tenders.length<2)v.tenders.push(genTender());
+ v.tenders=v.tenders.filter(function(t){t.left--;return t.left>0});
+ // real estate rent
+ v.props.forEach(function(p){var rent=Math.round(p.rent*rnd(.85,1.15));S.money+=rent;notes.push('إيجار '+p.n+' +'+fmt(rent))});
+ // fame growth + sponsor
+ var gain=Math.round((S.rep/10)+S.ext.products.length*3+rnd(0,15));v.followers+=gain;
+ if(v.followers>=5000&&S.day%30===0){var sp=Math.round(v.followers/2);S.money+=sp;notes.push('رعاية سوشيال ميديا +'+fmt(sp))}
+ // family expenses monthly
+ if(S.day%30===0&&v.family.married){var exp=6000+v.family.kids*2500;S.money-=exp;
+  notes.push('مصاريف البيت والعيلة -'+fmt(exp));v.family.happy=clamp(v.family.happy+rnd(-4,6),0,100)}
+ // bank: savings interest + loan installments monthly
+ if(S.day%30===0){if(v.bank.bal>0){var intr=Math.round(v.bank.bal*.005);v.bank.bal+=intr;stmt('فايدة حساب التوفير +'+fmt(intr))}
+  v.bank.loans.slice().forEach(function(L){var pay=Math.min(L.installment,L.left);
+   if(S.money>=pay){S.money-=pay;L.left-=pay;stmt('قسط قرض -'+fmt(pay)+' (فاضل '+fmt(L.left)+')');notes.push('قسط قرض -'+fmt(pay))}
+   else{L.left=Math.round(L.left*1.03);S.rep=clamp(S.rep-4,0,100);stmt('⚠️ قسط فاتك! غرامة تأخير وسمعتك نزلت');notes.push('⚠️ قسط قرض فاتك')}
+   if(L.left<=0){v.bank.loans.splice(v.bank.loans.indexOf(L),1);stmt('✅ قرض اتسدد بالكامل')}});
+  if(v.insurance){S.money-=1500;notes.push('تأمين شهري -1,500');
+   if(Math.random()<.18){var claim=ri(8,25)*1000;S.money+=claim;notes.push('تعويض تأمين +'+fmt(claim));log('🛡️ شركة التأمين دفعتلك تعويض '+fmt(claim))}}}
+ // yearly taxes
+ if(S.day%360===0){var base=Math.max(0,S.stats.earned-v.taxedEarned);var tax=Math.round(base*.1);
+  v.taxedEarned=S.stats.earned;if(tax>0){S.money-=tax;log('🧾 ضرايب السنة: -'+fmt(tax)+' ج.م');notes.push('ضرايب سنوية -'+fmt(tax))}}
+ if(notes.length)log('🌆 '+notes.join(' • '));
+ deputyDay();
+}
+function deputyDay(){var v=ensureV3(),d=v.deputy;if(!d)return;var cfg=v.depCfg;
+ if(S.day%30===0){S.money-=d.salary;log('🧑‍💼 مرتب نائب المدير -'+fmt(d.salary))}
+ // 1) assign tasks: idle employees -> contracts, spec match first
+ if(cfg.tasks){S.contracts.forEach(function(c){
+   var idle=S.team.filter(function(e){return !e.busy});
+   idle.sort(function(a,b){return ((b.spec===c.spec)-(a.spec===c.spec))||(b.skill-a.skill)});
+   var need=Math.max(1,Math.ceil(c.work/220))-(S.team.filter(function(e){return e.busy===c.id}).length);
+   for(var i=0;i<Math.min(need,idle.length);i++){var e=idle[i];e.busy=c.id;
+    depRecord('كلّف '+e.name+' بمهمة عقد «'+c.type+'»'+(e.spec===c.spec?' (تخصص مطابق ⭐)':''),
+     {type:'unassign',empId:e.id})}})}
+ // 2) sign best contract at highest price (negotiate up first)
+ if(cfg.contracts&&S.offers.length&&S.contracts.length<Math.max(2,S.team.length)){
+  var best=S.offers.slice().sort(function(a,b){return b.value-a.value})[0];
+  if(best.value<=cfg.limit*1.5&&Math.random()<.22+d.skill/260){
+   var idx=S.offers.indexOf(best),o=S.offers.splice(idx,1)[0];
+   var up=Math.round(o.value*rnd(.05,.15)*(d.skill/80));o.value+=up;o.upfront=Math.round(o.value*.3);
+   o.progress=0;o.left=o.days;S.contracts.push(o);S.money+=o.upfront;S.stats.signed++;S.offers.push(newOffer());
+   depRecord('وقّع عقد «'+o.type+'» مع '+o.client+' بأعلى سعر '+fmt(o.value)+' ج.م (تفاوض وزوّد '+fmt(up)+') واستلم مقدم '+fmt(o.upfront),
+    {type:'cancelContract',cid:o.id,upfront:o.upfront});
+   if(cfg.tasks)deputyAssignOne(o)}}
+ // 3) auto-hire when team stretched
+ if(cfg.hire&&S.team.length<HQ[S.hq].cap&&(S.contracts.length>=2||S.team.filter(function(e){return !e.busy}).length===0)){
+  var cand=S.cands.slice().sort(function(a,b){return (b.skill/b.salary)-(a.skill/a.salary)})[0];
+  if(cand&&cand.salary<=cfg.limit/6&&S.money>cand.salary*3){
+   S.cands.splice(S.cands.indexOf(cand),1);S.team.push(cand);S.cands.push(newEmp());
+   depRecord('وظّف '+cand.name+' ('+cand.spec+'، مهارة '+cand.skill+') بمرتب '+fmt(cand.salary),
+    {type:'fireHire',empId:cand.id})}}
+ // 4) sell: shares when price strong, push products
+ if(cfg.sell){var st=S.ext.stock;
+  if(st.ipo&&st.shares>=500&&st.price>companyValue()/9000&&Math.random()<.5){
+   var gain=Math.round(st.price*500);st.shares-=500;S.money+=gain;
+   depRecord('باع 500 سهم بسعر '+st.price+' ج.م وكسب '+fmt(gain),{type:'buyBack',amount:gain,shares:500})}
+  else if(S.ext.products.length&&Math.random()<.5){var p=pick(S.ext.products);
+   var bonus=Math.round(p.price*p.rating*rnd(3,8));S.money+=bonus;p.sold+=bonus;
+   depRecord('عمل عرض بيع لمنتج «'+p.n+'» وباع بـ '+fmt(bonus)+' ج.م',null)}}
+}
+function deputyAssignOne(c){var idle=S.team.filter(function(e){return !e.busy});
+ idle.sort(function(a,b){return ((b.spec===c.spec)-(a.spec===c.spec))||(b.skill-a.skill)});
+ if(idle.length){idle[0].busy=c.id;depRecord('كلّف '+idle[0].name+' بمهمة عقد «'+c.type+'»',{type:'unassign',empId:idle[0].id})}}
+/* wrap endDay: holiday stops work, then v3 daily systems */
+var _endDay3=endDay;
+endDay=function(){if(!S||!S.started)return;ensureV3();
+ var snap=S.contracts.map(function(c){return{id:c.id,progress:c.progress,left:c.left}});
+ _endDay3();
+ var hol=holidayOf(S.day);
+ if(hol){snap.forEach(function(sn){var c=S.contracts.filter(function(z){return z.id===sn.id})[0];
+   if(c){c.progress=sn.progress;c.left=sn.left}});
+  S.team.forEach(function(e){e.energy=100;e.morale=clamp(e.morale+8,0,100)});
+  log('🎉 النهارده '+hol+' — إجازة رسمية، الشغل واقف والفريق ارتاح');
+  setTimeout(function(){if(!$('modal').classList.contains('open'))toast('🎉 إجازة رسمية: '+hol+' — الشغل واقف النهارده')},600)}
+ v3Day();save();
+ if(!$('modal').classList.contains('open'))render()};
+
+
+/* ---------- v3 scene overlay: weather, metro, traffic, vehicles, seasons, night ads ---------- */
+function drawV3Overlay(){var cv=$('scene');if(!cv||!cv.clientWidth)return;
+ var dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;
+ var x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+ var reduced=SET.motion==='reduced',t=SCENE.t,h=SCENE.hour,night=skyColors(h)[2],ground=H*.62;
+ var v=(S&&S.started)?ensureV3():null,weather=v?v.weather:'sunny',season=seasonOf(S&&S.started?S.day:1).id;
+ // moving sun shadows
+ var dayF=clamp((h-6)/13,0,1),shLen=(dayF-.5)*70;
+ if(h>6&&h<19){x.fillStyle='rgba(30,20,60,.20)';
+  for(var i=0;i<6;i++){var tx=14+i*(W-28)/5;x.beginPath();x.ellipse(tx+shLen*.5,ground+4,16+Math.abs(shLen)*.35,4,0,0,7);x.fill()}
+  x.beginPath();x.ellipse(W/2+shLen,ground+6,60+Math.abs(shLen),6,0,0,7);x.fill()}
+ // bridge + elevated metro
+ var trackY=H*.30;x.strokeStyle='rgba(70,80,100,.9)';x.lineWidth=3;
+ x.beginPath();x.moveTo(0,trackY);x.lineTo(W,trackY);x.stroke();
+ x.lineWidth=2;for(var p=0;p<W;p+=46){x.beginPath();x.moveTo(p,trackY);x.lineTo(p-8,ground);x.stroke()}
+ x.strokeStyle='rgba(120,130,150,.55)';x.lineWidth=4;
+ x.beginPath();x.arc(W*.82,ground+34,52,Math.PI,0);x.stroke(); // bridge arch
+ var metroX=((t*(reduced?6:26))%(W+320))-160;
+ x.fillStyle=night>.4?'#37474f':'#eceff1';roundRect(x,metroX,trackY-20,150,19,7);x.fill();
+ x.fillStyle='#00838f';x.fillRect(metroX,trackY-8,150,4);
+ x.fillStyle=night>.3?'rgba(255,224,150,.95)':'rgba(140,200,240,.9)';
+ for(var mw=0;mw<7;mw++)x.fillRect(metroX+8+mw*20,trackY-17,14,8);
+ x.font='10px system-ui';x.textAlign='center';x.fillStyle='#fff';x.fillText('🚇 مترو',metroX+75,trackY-23);
+ if(!reduced&&AU.ctx&&!SET.muted&&SET.amb&&Math.random()<.004)AU.noise(1.1,180,.05,0,AU.ambGain);
+ // intersecting street + traffic light
+ x.fillStyle='hsl(230,12%,'+(30-night*12)+'%)';x.fillRect(W*.86,ground,34,H-ground);
+ x.fillStyle='rgba(255,255,255,.6)';for(var s=0;s<H-ground;s+=16)x.fillRect(W*.86+15,ground+s,3,9);
+ var tlX=W*.845,tlY=ground-34,phase=Math.floor(t/2.4)%3;
+ x.strokeStyle='#333';x.lineWidth=3;x.beginPath();x.moveTo(tlX,ground+2);x.lineTo(tlX,tlY);x.stroke();
+ x.fillStyle='#222';roundRect(x,tlX-6,tlY-24,12,28,4);x.fill();
+ ['#e53935','#fdd835','#43a047'].forEach(function(c,ci){x.fillStyle=phase===ci?c:'rgba(255,255,255,.18)';
+  x.beginPath();x.arc(tlX,tlY-18+ci*9,3.4,0,7);x.fill()});
+ // extra vehicles: bus, truck, ambulance, police
+ if(!SCENE.v3veh){SCENE.v3veh=[{type:'bus',x:.1,v:.016,lane:0},{type:'truck',x:.7,v:-.013,lane:1},
+  {type:'amb',x:.45,v:.03,lane:0},{type:'police',x:.9,v:-.026,lane:1}]}
+ SCENE.v3veh.forEach(function(veh){if(!reduced)veh.x+=veh.v*.016;
+  if(veh.x>1.25)veh.x=-.25;if(veh.x<-.25)veh.x=1.25;
+  var vx=veh.x*W,vy=ground+10+veh.lane*((H-ground)*.42),dir=veh.v>0?1:-1;
+  var big=veh.type==='bus'||veh.type==='truck',vw=big?74:48,vh=big?26:15;
+  x.save();x.translate(vx,vy);x.scale(dir,1);
+  x.fillStyle={bus:'#fb8c00',truck:'#78909c',amb:'#ffffff',police:'#263238'}[veh.type];
+  roundRect(x,-vw/2,-vh,vw,vh,5);x.fill();
+  x.fillStyle=night>.3?'rgba(255,224,150,.95)':'rgba(170,220,250,.95)';
+  if(big){for(var bw2=0;bw2<5;bw2++)x.fillRect(-vw/2+6+bw2*14,-vh+4,10,9)}
+  else x.fillRect(-12,-vh+2,24,8);
+  x.font='11px serif';x.textAlign='center';
+  if(veh.type==='amb')x.fillText('🚑',0,-vh-3);
+  if(veh.type==='police')x.fillText('🚓',0,-vh-3);
+  if(veh.type==='bus'){x.fillStyle='#fff';x.font='bold 9px system-ui';x.fillText('أتوبيس',0,-4)}
+  if(veh.type==='truck'){x.fillStyle='#fff';x.font='bold 9px system-ui';x.fillText('نقل',-8,-8)}
+  if((veh.type==='amb'||veh.type==='police')&&Math.floor(t*4)%2===0){
+   x.fillStyle=veh.type==='amb'?'rgba(229,57,53,.9)':'rgba(30,136,229,.9)';
+   x.beginPath();x.arc(0,-vh-6,4,0,7);x.fill();
+   if(!reduced&&AU.ctx&&!SET.muted&&SET.amb&&Math.random()<.01){AU.tone(880,.14,'square',.03);AU.tone(660,.14,'square',.03,.15)}}
+  x.fillStyle='#222';[-vw/2+11,vw/2-11].forEach(function(wx){x.beginPath();x.arc(wx,1,5.5,0,7);x.fill()});
+  if(night>.3){x.fillStyle='rgba(255,240,180,.8)';x.beginPath();x.moveTo(vw/2,-8);x.lineTo(vw/2+26,-3);x.lineTo(vw/2+26,3);x.lineTo(vw/2,-2);x.fill()}
+  x.restore()});
+ // night billboards / lit ads + open shops
+ if(night>.3){var ads=['☕ كافيه','🛍️ مول','🍔 مطعم','📱 موبايلات'];
+  ads.forEach(function(a,ai){var ax=18+ai*(W-36)/3,ay=ground-58-(ai%2)*16;
+   x.fillStyle='rgba(20,10,50,.85)';roundRect(x,ax-30,ay-13,60,20,5);x.fill();
+   x.strokeStyle=['#ff4081','#00e5ff','#ffea00','#69f0ae'][ai];x.lineWidth=1.6;roundRect(x,ax-30,ay-13,60,20,5);x.stroke();
+   x.fillStyle='#fff';x.font='bold 10px system-ui';x.textAlign='center';x.fillText(a,ax,ay+1)})}
+ // seasons decorations
+ if(season==='ramadan'||season==='eid'){x.strokeStyle='rgba(255,200,80,.8)';x.lineWidth=1.4;
+  x.beginPath();x.moveTo(0,H*.16);x.quadraticCurveTo(W/2,H*.24,W,H*.16);x.stroke();
+  for(var li=0;li<9;li++){var lx2=(li+.5)*W/9,ly2=H*.16+Math.sin(li/8*Math.PI)*H*.035+8;
+   x.font='15px serif';x.textAlign='center';x.fillText(season==='ramadan'?'🏮':'🎊',lx2,ly2+12)}}
+ if(season==='winter'){x.fillStyle='rgba(255,255,255,.85)';
+  for(var sn=0;sn<(reduced?14:44);sn++){var sx2=(sn*67.3+t*(reduced?2:14))%W,sy2=(sn*41.7+t*(reduced?4:26))%(ground);
+   x.beginPath();x.arc(sx2,sy2,1.8,0,7);x.fill()}}
+ if(season==='summer'&&h>10&&h<17){x.fillStyle='rgba(255,170,0,.10)';x.fillRect(0,0,W,H)}
+ // weather: rain / storm / wind / clouds / umbrellas
+ if(weather==='cloudy'||weather==='rain'||weather==='storm'){
+  x.fillStyle='rgba(90,100,120,'+(weather==='cloudy'?.55:.8)+')';
+  for(var cl=0;cl<5;cl++){var cx3=((t*(reduced?2:9)+cl*W/4.2)%(W+140))-70;
+   x.beginPath();x.ellipse(cx3,16+cl*9,42,13,0,0,7);x.ellipse(cx3+26,20+cl*9,30,10,0,0,7);x.fill()}}
+ if(weather==='rain'||weather==='storm'){x.strokeStyle='rgba(140,190,255,.75)';x.lineWidth=1.4;
+  var drops=reduced?36:110;x.beginPath();
+  for(var rd=0;rd<drops;rd++){var rx=(rd*53.7+t*260)%W,ry=(rd*37.3+t*430)%ground;
+   x.moveTo(rx,ry);x.lineTo(rx-4,ry+11)}x.stroke();
+  x.fillStyle='rgba(90,150,230,.35)';
+  for(var pu=0;pu<6;pu++){x.beginPath();x.ellipse(30+pu*(W-60)/5,ground+16+(pu%2)*14,20,4,0,0,7);x.fill()}
+  // umbrellas over pedestrians
+  SCENE.peds.forEach(function(p){var px=p.x*W,py=ground+2;
+   x.fillStyle=p.c;x.beginPath();x.arc(px,py-24,11,Math.PI,0);x.fill();
+   x.strokeStyle='#333';x.lineWidth=1.6;x.beginPath();x.moveTo(px,py-24);x.lineTo(px,py-13);x.stroke()});
+  if(!reduced&&AU.ctx&&!SET.muted&&SET.amb&&Math.random()<.02)AU.noise(.5,2600,.025,0,AU.ambGain)}
+ if(weather==='storm'&&Math.floor(t*1.4)%7===0&&(t%1)<.12){
+  x.fillStyle='rgba(255,255,220,.35)';x.fillRect(0,0,W,H);
+  x.strokeStyle='#fff59d';x.lineWidth=2.4;x.beginPath();
+  var bx=W*.72;x.moveTo(bx,8);x.lineTo(bx-12,H*.18);x.lineTo(bx-2,H*.18);x.lineTo(bx-16,H*.34);x.stroke();
+  if(!reduced&&AU.ctx&&!SET.muted&&Math.random()<.3)AU.noise(.7,120,.09)}
+ if(weather==='wind'){x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=2;
+  for(var wl=0;wl<7;wl++){var wy=24+wl*22,wx2=((t*190+wl*130)%(W+120))-60;
+   x.beginPath();x.moveTo(wx2,wy);x.quadraticCurveTo(wx2+26,wy-7,wx2+52,wy);x.stroke()}}
+ // deputy visible beside HQ door
+ if(v&&v.deputy){var dx=W/2+Math.min(150,W*.42)/2+16+(reduced?0:Math.sin(t*1.1)*7),dy=ground;
+  x.strokeStyle='#37474f';x.lineWidth=3.4;x.lineCap='round';
+  x.beginPath();x.moveTo(dx,dy-16);x.lineTo(dx,dy-6);x.stroke();
+  x.beginPath();x.moveTo(dx,dy-6);x.lineTo(dx-4,dy+3);x.moveTo(dx,dy-6);x.lineTo(dx+4,dy+3);x.stroke();
+  x.beginPath();x.moveTo(dx,dy-14);x.lineTo(dx+8,dy-9);x.stroke();
+  x.fillStyle='#f2c79b';x.beginPath();x.arc(dx,dy-20,4.6,0,7);x.fill();
+  x.fillStyle='#1565c0';x.fillRect(dx-5,dy-26,10,4);
+  x.font='13px serif';x.textAlign='center';x.fillText('📱',dx+11,dy-8);
+  x.font='10px system-ui';x.fillStyle='rgba(0,0,0,.7)';x.fillText('نائب المدير',dx,dy-30)}
+ // clock chip with date/weather
+ if(S&&S.started){var c=cal(S.day);
+  $('clockChip').textContent=(h>5.5&&h<19.5?'☀️':'🌙')+' '+String(Math.floor(h)).padStart(2,'0')+':'+
+   String(Math.floor((h-Math.floor(h))*60)).padStart(2,'0')+' • '+c.dom+' '+MONTHS[c.month-1]+' • '+weatherTxt(weather)}}
+var _drawScene=drawScene;
+drawScene=function(){_drawScene();try{drawV3Overlay()}catch(e){}};
+
+
+/* ---------- v3 views ---------- */
+function depCard(){var v=ensureV3(),d=v.deputy,cfg=v.depCfg;
+ var h='<div class="card"><h3>🧑‍💼 نائب المدير / مدير العمليات</h3>';
+ if(!d){h+='<p class="mut">وظّف نائب يشتغل مكانك: يوظّف موظفين وقت الحاجة، يوقّع العقود بأعلى سعر بعد التفاوض، يبيع، ويكلّف الموظفين بالمهام — وانت تراجع تقريره كل يوم.</p>'+
+  v.depCands.map(function(c,i){return '<div class="row" style="margin-top:8px"><span class="grow">'+c.face+' <b>'+c.name+'</b> • إدارة '+c.skill+' • مرتب '+fmt(c.salary)+'/شهر</span><button class="btn sm grn" data-act3="depHire" data-i="'+i+'">وظّفه نائبك</button></div>'}).join('')+'</div>';
+  return h}
+ h+='<div class="row"><div class="avatar" style="background:#e3f2fd">🧑‍💼</div><div class="grow"><b>'+d.name+'</b> <span class="pill o">مستوى '+d.level+'</span>'+
+  '<div class="mut">مهارة إدارة '+d.skill+' • مرتب '+fmt(d.salary)+'/شهر • بيشتغل مكانك كل يوم وبيبعت تقرير</div></div></div>';
+ function tog(key,label){return '<div class="row" style="margin-top:8px"><span class="grow">'+label+'</span>'+
+  '<label class="switch"><input type="checkbox" data-depcfg="'+key+'" '+(cfg[key]?'checked':'')+'><i></i></label></div>'}
+ h+=tog('hire','👥 توظيف تلقائي وقت الحاجة')+tog('contracts','📝 توقيع عقود بأعلى سعر')+
+    tog('sell','💰 بيع (أسهم ومنتجات)')+tog('tasks','📌 تكليف الموظفين بالمهام');
+ h+='<label>💸 حد الصرف اللي ما يتعداهوش من غيرك (ج.م)</label>'+
+  '<div class="row"><input id="depLimit" type="number" value="'+cfg.limit+'" style="flex:1;width:auto">'+
+  '<button class="btn sm" data-act3="depLimit">احفظ الحد</button></div>';
+ h+='<div class="row" style="margin-top:10px"><button class="btn sm ghost" data-act3="depReport">📋 تقرير النائب</button>'+
+  '<button class="btn sm ghost" data-act3="depRaise">ترقية النائب</button>'+
+  '<button class="btn sm red" data-act3="depFire">رفد النائب</button></div>';
+ if(v.depActions.length){h+='<h3 style="margin-top:14px">🗂️ آخر قرارات النائب</h3>'+v.depActions.slice(0,6).map(function(a,i){
+   return '<div class="row" style="margin-top:6px"><span class="grow" style="font-size:13px">يوم '+a.day+': '+a.txt+'</span>'+
+   (a.undo&&!a.done?'<button class="btn sm red" data-act3="depUndo" data-i="'+i+'">تراجع</button>':a.done?'<span class="pill r">اتلغى</span>':'')+'</div>'}).join('')}
+ return h+'</div>'}
+function vCity(){var v=ensureV3(),c=cal(S.day),hol=holidayOf(S.day);
+ var h='<h2 class="sec">🌆 المدينة بالكامل</h2>';
+ h+='<div class="card"><div class="row"><span class="pill o">📅 '+c.dom+' '+MONTHS[c.month-1]+' — سنة '+c.year+'</span>'+
+  '<span class="pill">'+seasonOf(S.day).n+'</span><span class="pill">'+weatherTxt(v.weather)+'</span>'+
+  (hol?'<span class="pill g">🎉 إجازة: '+hol+'</span>':'')+'</div>'+
+  '<p class="mut">سمعة شركتك: '+starsTxt()+' ('+Math.round(S.rep)+'/100) — السمعة العالية بتجيب عقود أغلى وتكسب مناقصات.</p>'+
+  (v.cityEvent?'<p>🌆 <b>حدث النهارده:</b> '+v.cityEvent+'</p>':'')+
+  '<div class="row"><button class="btn org grow" data-act3="office">🚪 ادخل مقر شركتك من جوه</button></div></div>';
+ // map + movement + transport
+ h+='<div class="card"><h3>🗺️ خريطة المدينة — اتحرك وادخل المباني</h3>'+
+  '<canvas id="cityMap" style="width:100%;height:300px;border-radius:14px;background:#a5d6a7;touch-action:none"></canvas>'+
+  '<p class="mut">دوس على أي مبنى عشان تروحله وتدخله، أو حرّك شخصيتك بالأسهم. انت النقطة البنفسجي 👔</p>'+
+  '<div class="row" style="justify-content:center"><button class="btn ghost" data-act3="move" data-i="up">⬆️</button></div>'+
+  '<div class="row" style="justify-content:center"><button class="btn ghost" data-act3="move" data-i="right">➡️</button>'+
+  '<button class="btn ghost" data-act3="move" data-i="down">⬇️</button>'+
+  '<button class="btn ghost" data-act3="move" data-i="left">⬅️</button></div>'+
+  '<label>🚗 وسيلة تحركك</label><div class="seg" id="segMode">'+
+  [['walk','🚶 مشي'],['car','🚗 عربيتك'],['taxi','🚕 تاكسي'],['metro','🚇 مترو']].map(function(m){
+   return '<button data-mode="'+m[0]+'" class="'+(v.player.mode===m[0]?'on':'')+'">'+m[1]+'</button>'}).join('')+'</div>'+
+  '<p class="mut">'+(S.ext.assets.car?'عربيتك جاهزة، التحرك بيها أسرع ومجانًا.':'لسه معندكش عربية — اشتريها من «حياة المدير» في الإدارة، أو استخدم تاكسي/مترو.')+'</p>'+
+  '<div class="row"><button class="btn grn grow" data-act3="clientTrip">🤝 روح اجتماع عميل واقفل صفقة</button></div></div>';
+ // districts
+ h+='<div class="card"><h3>🏘️ أحياء المدينة</h3>'+DISTRICTS.map(function(d){
+  return '<div class="row" style="margin-top:6px"><span class="grow"><b>'+d.n+'</b><div class="mut">'+d.desc+'</div></span><span class="pill">أسعار ×'+d.mult+'</span></div>'}).join('')+'</div>';
+ // places quick enter
+ h+='<div class="card"><h3>🏙️ أماكن تروحها</h3><div class="row">'+BUILDINGS.filter(function(b){return b.id!=='hq'}).map(function(b){
+  return '<button class="btn sm ghost" data-act3="building" data-i="'+b.id+'">'+b.ic+' '+b.n+'</button>'}).join('')+'</div>'+
+  '<p class="mut">بنك ومول ومطعم وكافيه ومقر منافس ومكتب عقارات ومحطة مترو ومعرض وبيتك والمبنى الحكومي.</p></div>';
+ // bank
+ var loans=v.bank.loans.map(function(L){return '<div class="row"><span class="grow">قرض فاضل منه '+fmt(L.left)+'</span><span class="pill o">قسط شهري '+fmt(L.installment)+'</span></div>'}).join('');
+ h+='<div class="card"><h3>🏦 حسابك البنكي</h3>'+
+  '<p>رصيد التوفير: <b>'+fmt(v.bank.bal)+' ج.م</b> (فايدة شهرية 0.5%) • ديون بنكية: <b>'+fmt(v.bank.loans.reduce(function(a,L){return a+L.left},0))+' ج.م</b></p>'+loans+
+  '<div class="row"><button class="btn sm grn" data-act3="deposit">إيداع 10 آلاف</button>'+
+  '<button class="btn sm ghost" data-act3="withdraw">سحب 10 آلاف</button>'+
+  '<button class="btn sm org" data-act3="bankLoan" data-i="50000">قرض 50 ألف</button>'+
+  '<button class="btn sm org" data-act3="bankLoan" data-i="100000">قرض 100 ألف</button></div>'+
+  '<p class="mut">القرض بفايدة 12% سنويًا وبيتسدد أقساط شهرية تلقائيًا. التأخير بيقلل سمعتك.</p>'+
+  '<div class="row"><span class="grow">🛡️ تأمين الشركة (1,500/شهر، تعويضات عند الحوادث)</span>'+
+  '<label class="switch"><input type="checkbox" id="insTog" '+(v.insurance?'checked':'')+'><i></i></label></div>'+
+  '<p class="mut">🧾 الضرايب 10% من مكاسب العقود وبتتدفع آخر كل سنة.</p>'+
+  '<button class="btn sm ghost" data-act3="statement">📄 كشف الحساب</button></div>';
+ // tenders
+ h+='<div class="card"><h3>🏛️ مناقصات حكومية</h3>'+(v.tenders.length?v.tenders.map(function(t,i){
+  return '<div style="margin-top:8px"><b>'+t.type+'</b><div class="mut">'+t.client+' • تخصص '+t.spec+' • قيمة تقديرية '+fmt(t.value)+' • التقديم فاضله '+t.left+' يوم</div>'+
+  '<div class="row"><input id="bid-'+i+'" type="number" value="'+Math.round(t.value*.92)+'" style="flex:1;width:auto">'+
+  '<button class="btn sm org" data-act3="bid" data-i="'+i+'">قدّم عرضك بالسعر ده</button></div>'+
+  '<p class="mut">أقل سعر بيكسب، وسمعتك '+starsTxt()+' بتزود فرصك.</p></div>'}).join(''):'<p class="mut">مفيش مناقصات دلوقتي، هيظهر جديد بكرة.</p>')+'</div>';
+ // real estate
+ h+='<div class="card"><h3>🏘️ عقاراتك واستثماراتك</h3>'+
+  (v.props.length?v.props.map(function(p,i){return '<div class="row" style="margin-top:6px"><span class="grow"><b>'+p.n+'</b><div class="mut">إيجار يومي ~'+fmt(p.rent)+'</div></span>'+
+   '<button class="btn sm red" data-act3="sellProp" data-i="'+i+'">بيع بـ '+fmt(Math.round(p.price*1.02))+'</button></div>'}).join(''):'<p class="mut">اشتري عقار وأجّره يكسبك كل يوم.</p>')+
+  PROPLIST.filter(function(p){return !v.props.some(function(z){return z.id===p.id})}).map(function(p){
+   return '<div class="row" style="margin-top:8px"><span class="grow">'+p.n+'<div class="mut">إيجار يومي ~'+fmt(p.rent)+'</div></span>'+
+   '<button class="btn sm org" data-act3="buyProp" data-i="'+p.id+'">اشتري بـ '+fmt(p.price)+'</button></div>'}).join('')+'</div>';
+ // training
+ h+='<div class="card"><h3>📚 تدريب الموظفين</h3><p class="mut">الدورات بترفع المهارة والمرتب.</p>'+
+  '<select id="trainEmp">'+S.team.map(function(e,i){return '<option value="'+i+'">'+e.face+' '+e.name+' (مهارة '+e.skill+')</option>'}).join('')+'</select>'+
+  COURSES.map(function(cs){return '<div class="row" style="margin-top:8px"><span class="grow"><b>'+cs.n+'</b><div class="mut">مهارة +'+cs.skill+' • مرتب +'+Math.round((cs.sal-1)*100)+'%</div></span>'+
+   '<button class="btn sm" data-act3="course" data-i="'+cs.id+'">'+fmt(cs.cost)+' ج.م</button></div>'}).join('')+'</div>';
+ // family / travel / fame
+ var f=v.family;
+ h+='<div class="card"><h3>👨‍👩‍👧 بيتك وعيلتك</h3>'+
+  (f.married?'<p>متجوز '+f.spouse+' 💍 • أولاد: '+f.kids+' • سعادة العيلة '+Math.round(f.happy)+'%</p>'+
+   '<div class="row"><button class="btn sm grn" data-act3="kid">👶 خلّف عيل جديد</button>'+
+   '<button class="btn sm ghost" data-act3="familyOut">🎡 خروجة عائلية (3 آلاف)</button></div>'+
+   '<p class="mut">مصاريف البيت بتتخصم كل شهر.</p>'
+  :'<p class="mut">لسه عازب يا مدير. الجواز بيكلف 80 ألف فرح وتجهيز، وبعده مصاريف بيت شهرية.</p>'+
+   '<button class="btn org" data-act3="marry">💍 اتجوز</button>')+'</div>';
+ h+='<div class="card"><h3>✈️ سفر ومؤتمرات</h3><p class="mut">سافر مؤتمر بره وارجع بصفقات وعلاقات جديدة.'+(v.travelCd?' (تقدر تسافر تاني بعد '+v.travelCd+' يوم)':'')+'</p>'+
+  TRIPS.map(function(tr,i){return '<div class="row" style="margin-top:8px"><span class="grow">مؤتمر في '+tr.n+'</span>'+
+   '<button class="btn sm" data-act3="trip" data-i="'+i+'" '+(v.travelCd?'disabled':'')+'>سافر بـ '+fmt(tr.cost)+'</button></div>'}).join('')+'</div>';
+ h+='<div class="card"><h3>📱 شهرتك وسوشيال ميديا</h3>'+
+  '<p>متابعينك: <b>'+fmt(v.followers)+'</b> • '+(v.followers>=5000?'عندك رعايات شهرية 💰':'وصّل 5,000 متابع عشان تجيلك رعايات شهرية')+'</p>'+
+  '<button class="btn org" data-act3="post" '+(v.postDay===S.day?'disabled':'')+'>📸 انشر بوست عن شركتك النهارده</button>'+
+  '<p class="mut">المتابعين بيزيدوا مع سمعتك ومنتجاتك ونجاحك.</p></div>';
+ return h}
+var _vHome=vHome;
+vHome=function(){var v=ensureV3(),c=cal(S.day),hol=holidayOf(S.day);
+ return '<div class="card"><div class="row"><span class="pill o">📅 '+c.dom+' '+MONTHS[c.month-1]+' سنة '+c.year+'</span>'+
+ '<span class="pill">'+seasonOf(S.day).n+'</span><span class="pill">'+weatherTxt(v.weather)+'</span>'+
+ (hol?'<span class="pill g">🎉 '+hol+'</span>':'')+'</div>'+
+ '<p class="mut">سمعتك '+starsTxt()+' • متابعينك '+fmt(v.followers)+' • '+(v.deputy?'نائبك '+v.deputy.name+' شغال مكانك 🧑‍💼':'لسه معندكش نائب مدير')+'</p>'+
+ '<div class="row"><button class="btn org grow" data-act3="office">🚪 ادخل المكتب من جوه</button>'+
+ '<button class="btn grow" data-act3="goCity">🌆 روح المدينة</button></div></div>'+_vHome()};
+var _vManage=vManage;
+vManage=function(){return _vManage()+depCard()};
+
+
+/* ---------- city map + interior office ---------- */
+var MAP={target:null,raf:0};
+function drawCityMap(){var cv=$('cityMap');if(!cv){cancelAnimationFrame(MAP.raf);return}
+ var v=ensureV3(),dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;
+ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+ var x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+ var night=skyColors(SCENE.hour)[2],reduced=SET.motion==='reduced',t=SCENE.t;
+ // districts
+ x.fillStyle='#c8e6c9';x.fillRect(0,0,W*.34,H);x.fillStyle='#ffe0b2';x.fillRect(W*.34,0,W*.36,H);
+ x.fillStyle='#cfd8dc';x.fillRect(W*.70,0,W*.30,H);
+ x.fillStyle='rgba(0,0,0,.55)';x.font='bold 11px system-ui';x.textAlign='center';
+ x.fillText('🏠 سكني',W*.17,14);x.fillText('🏙️ تجاري',W*.52,14);x.fillText('🏭 صناعي',W*.85,14);
+ // roads grid
+ x.fillStyle='#546e7a';[.30,.58,.82].forEach(function(r){x.fillRect(0,H*r,W,16)});
+ [.26,.62].forEach(function(r){x.fillRect(W*r,0,16,H)});
+ x.fillStyle='rgba(255,255,255,.8)';
+ for(var d=0;d<W;d+=26){[.30,.58,.82].forEach(function(r){x.fillRect(d,H*r+7,14,2)})}
+ // metro line
+ x.strokeStyle='#00838f';x.lineWidth=3;x.setLineDash([8,6]);
+ x.beginPath();x.moveTo(0,H*.70);x.lineTo(W,H*.70);x.stroke();x.setLineDash([]);
+ var mx=((t*(reduced?8:34))%(W+80))-40;
+ x.fillStyle='#eceff1';roundRect(x,mx,H*.70-9,52,15,5);x.fill();
+ x.fillStyle='#00838f';x.fillRect(mx,H*.70+1,52,3);x.font='10px serif';x.fillText('🚇',mx+26,H*.70-12);
+ // buildings
+ BUILDINGS.forEach(function(b){var bx=b.x*W,by=b.y*H,bw=b.w*W,bh=b.h*H;
+  x.fillStyle='rgba(0,0,0,.18)';roundRect(x,bx+3,by+4,bw,bh,8);x.fill();
+  x.fillStyle=b.c;roundRect(x,bx,by,bw,bh,8);x.fill();
+  x.fillStyle=night>.3?'rgba(255,224,150,.95)':'rgba(255,255,255,.75)';
+  for(var wy=0;wy<2;wy++)for(var wx=0;wx<3;wx++)x.fillRect(bx+6+wx*(bw-12)/3,by+6+wy*(bh-24)/2,(bw-20)/3,7);
+  x.font='17px serif';x.textAlign='center';x.fillText(b.ic,bx+bw/2,by+bh-12);
+  x.fillStyle='rgba(0,0,0,.75)';x.font='bold 9.5px system-ui';
+  x.fillText(b.id==='hq'?(S.name||b.n):b.n,bx+bw/2,by+bh+11,bw+16)});
+ // NPC people + cars on roads
+ for(var i=0;i<10;i++){var px=((i*.13+t*(reduced?.002:.012)*(i%2?1:-1))%1+1)%1*W,py=H*[.30,.58,.82][i%3]+8;
+  x.font='13px serif';x.fillText(['🚗','🚕','🚌','🚚'][i%4],px,py+4)}
+ for(var j=0;j<12;j++){var qx=((j*.09+t*(reduced?.001:.006)*(j%2?-1:1))%1+1)%1*W,qy=H*(.18+(j%5)*.17);
+  x.font='12px serif';x.fillText(night>.5?'🧍':'🚶',qx,qy)}
+ // deputy near HQ
+ if(v.deputy){x.font='16px serif';x.fillText('🧑‍💼',W*.60,H*.47);
+  x.font='9px system-ui';x.fillStyle='rgba(0,0,0,.7)';x.fillText('النائب',W*.60,H*.47+12)}
+ // player movement toward target
+ var p=v.player;
+ if(MAP.target){var dx=MAP.target.x-p.x,dy=MAP.target.y-p.y,dist=Math.hypot(dx,dy);
+  var speed={walk:.004,car:.014,taxi:.012,metro:.011}[p.mode]||.004;
+  if(reduced)speed*=.5;
+  if(dist<.015){var bid=MAP.target.building;MAP.target=null;save();
+   if(bid)setTimeout(function(){openBuilding(bid)},60)}
+  else{p.x+=dx/dist*speed;p.y+=dy/dist*speed}}
+ x.fillStyle='#5b2ee5';x.beginPath();x.arc(p.x*W,p.y*H,13,0,7);x.fill();
+ x.strokeStyle='#fff';x.lineWidth=2.5;x.stroke();
+ x.font='15px serif';x.fillText('👔',p.x*W,p.y*H+5);
+ x.fillStyle='rgba(0,0,0,.75)';x.font='bold 10px system-ui';x.fillText('انت',p.x*W,p.y*H-17);
+ if(night>.25){x.fillStyle='rgba(10,10,50,'+(night*.34)+')';x.fillRect(0,0,W,H);
+  x.font='13px serif';BUILDINGS.forEach(function(b){x.fillText('💡',b.x*W+b.w*W/2,b.y*H-4)})}
+ if(v.weather==='rain'||v.weather==='storm'){x.strokeStyle='rgba(120,180,255,.7)';x.lineWidth=1.2;x.beginPath();
+  for(var rd=0;rd<(reduced?30:80);rd++){var rx=(rd*47.3+t*240)%W,ry=(rd*31.7+t*380)%H;
+   x.moveTo(rx,ry);x.lineTo(rx-3,ry+9)}x.stroke()}
+ MAP.raf=requestAnimationFrame(drawCityMap)}
+function initCityMap(){var cv=$('cityMap');if(!cv)return;cancelAnimationFrame(MAP.raf);
+ cv.onclick=function(e){var r=cv.getBoundingClientRect();
+  var fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+  var b=BUILDINGS.filter(function(z){return fx>=z.x&&fx<=z.x+z.w&&fy>=z.y&&fy<=z.y+z.h})[0];
+  MAP.target=b?{x:b.x+b.w/2,y:b.y+b.h+.03,building:b.id}:{x:fx,y:fy,building:null};AU.click()};
+ drawCityMap()}
+var OFFICE={target:null,raf:0,mx:.5,my:.85};
+function openOffice(){modal('<h3>🏢 جوه مقر '+S.name+'</h3>'+
+ '<canvas id="officeCv" style="width:100%;height:320px;border-radius:14px;background:#efeaff;touch-action:none"></canvas>'+
+ '<p class="mut">دوس في أي مكان عشان تمشي، ودوس على موظف عشان تشوف حالته. '+
+ (ensureV3().deputy?'نائبك واقف عند الباب بيتابع الشغل.':'')+'</p>'+
+ '<div class="row"><button class="btn grow" onclick="closeModal()">اخرج من المكتب</button></div>');
+ OFFICE.mx=.5;OFFICE.my=.85;OFFICE.target=null;
+ var cv=$('officeCv');
+ cv.onclick=function(e){var r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+  var desks=deskPos(),hit=-1;
+  desks.forEach(function(d,i){if(Math.hypot(d.x-fx,d.y-fy)<.09)hit=i});
+  if(hit>=0){var emp=S.team[hit];cancelAnimationFrame(OFFICE.raf);
+   modal('<h3>'+emp.face+' '+emp.name+'</h3><p>تخصص '+emp.spec+' • مهارة '+emp.skill+' • '+(emp.title||'موظف')+'</p>'+
+   '<p class="mut">مرتب '+fmt(emp.salary)+' ج.م/شهر • معنويات '+Math.round(emp.morale)+'% • طاقة '+Math.round(emp.energy)+'% • '+(emp.busy?'شغال في عقد 📌':'فاضي دلوقتي')+'</p>'+
+   '<div class="row"><button class="btn org grow" id="ofBack">ارجع للمكتب</button>'+
+   '<button class="btn ghost grow" onclick="closeModal()">اقفل</button></div>');
+   $('ofBack').onclick=openOffice;return}
+  OFFICE.target={x:fx,y:clamp(fy,.25,.95)};AU.click()};
+ drawOffice()}
+function deskPos(){var pos=[],cols=3;
+ S.team.forEach(function(e,i){pos.push({x:.18+(i%cols)*.32,y:.30+Math.floor(i/cols)*.24})});return pos}
+function drawOffice(){var cv=$('officeCv');if(!cv){cancelAnimationFrame(OFFICE.raf);return}
+ var v=ensureV3(),dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;
+ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+ var x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+ var reduced=SET.motion==='reduced',t=SCENE.t,night=skyColors(SCENE.hour)[2];
+ x.fillStyle=night>.4?'#3a3260':'#f3efff';x.fillRect(0,0,W,H*.24);       // wall
+ x.fillStyle=night>.4?'#4a3f6e':'#d9c8a9';x.fillRect(0,H*.24,W,H*.76);  // floor
+ x.strokeStyle='rgba(0,0,0,.08)';for(var fl=0;fl<8;fl++){x.beginPath();x.moveTo(0,H*.24+fl*H*.1);x.lineTo(W,H*.24+fl*H*.1);x.stroke()}
+ // windows with city + weather
+ for(var wn=0;wn<3;wn++){var wx=14+wn*(W-28)/3,ww=(W-44)/3;
+  x.fillStyle=night>.4?'#141a3d':'#bfe6ff';roundRect(x,wx,12,ww,H*.17,8);x.fill();
+  x.font='15px serif';x.textAlign='center';
+  x.fillText(night>.4?'🌙':(v.weather==='rain'||v.weather==='storm'?'🌧️':'☀️'),wx+ww/2,12+H*.11);
+  x.fillStyle='rgba(70,60,120,.5)';x.fillRect(wx+4,12+H*.13,ww-8,4)}
+ // season decoration + whiteboard + clock + printer + plant
+ x.font='20px serif';x.fillText(seasonOf(S.day).id==='ramadan'?'🏮':seasonOf(S.day).id==='eid'?'🎊':'🪴',W-24,H*.30);
+ x.fillStyle='#fff';roundRect(x,10,H*.26,74,44,6);x.fill();x.strokeStyle='#5b2ee5';x.strokeRect(10,H*.26,74,44);
+ x.fillStyle='#5b2ee5';x.font='bold 10px system-ui';x.fillText('📊 خطة اليوم',47,H*.26+16);
+ x.font='9px system-ui';x.fillText('عقود: '+S.contracts.length+' • فريق: '+S.team.length,47,H*.26+31);
+ x.font='18px serif';x.fillText('🖨️',W-26,H*.52);x.fillText('☕',24,H*.78);
+ // desks + employees
+ var desks=deskPos();
+ desks.forEach(function(d,i){var e=S.team[i],dx=d.x*W,dy=d.y*H;
+  x.fillStyle='rgba(0,0,0,.15)';x.beginPath();x.ellipse(dx,dy+24,42,8,0,0,7);x.fill();
+  x.fillStyle='#8d6e63';roundRect(x,dx-42,dy+2,84,20,6);x.fill();
+  x.fillStyle='#263238';roundRect(x,dx-13,dy-12,26,17,3);x.fill();
+  x.fillStyle=e.busy?'#69f0ae':'#90caf9';x.fillRect(dx-10,dy-9,20,11);
+  var bob=reduced?0:Math.sin(t*6+i*1.8)*1.6;
+  x.font='27px serif';x.fillText(e.face,dx,dy-14+bob);
+  x.font='11px serif';x.fillText(e.busy?'⌨️':'☕',dx+30,dy+16);
+  x.fillStyle='rgba(0,0,0,.72)';x.font='bold 10px system-ui';
+  x.fillText(e.name+' • '+e.spec,dx,dy+36)});
+ if(!S.team.length){x.fillStyle='rgba(0,0,0,.6)';x.font='14px system-ui';
+  x.fillText('المكتب فاضي — وظّف فريق من تبويب الموظفين',W/2,H*.55)}
+ // supervisor + deputy at door
+ if(S.ext.supervisor){x.font='26px serif';x.fillText('🧑‍✈️',W*.88,H*.88);
+  x.font='10px system-ui';x.fillStyle='rgba(0,0,0,.7)';x.fillText('المشرف',W*.88,H*.88+16)}
+ if(v.deputy){var ddx=W*.12+(reduced?0:Math.sin(t*1.2)*8);
+  x.font='26px serif';x.fillText('🧑‍💼',ddx,H*.88);
+  x.font='10px system-ui';x.fillStyle='rgba(0,0,0,.7)';x.fillText('نائب المدير',ddx,H*.88+16)}
+ // manager walks to tap
+ if(OFFICE.target){var ddx2=OFFICE.target.x-OFFICE.mx,ddy2=OFFICE.target.y-OFFICE.my,dist=Math.hypot(ddx2,ddy2);
+  if(dist<.012)OFFICE.target=null;else{OFFICE.mx+=ddx2/dist*.008;OFFICE.my+=ddy2/dist*.008}}
+ x.fillStyle='#5b2ee5';x.beginPath();x.arc(OFFICE.mx*W,OFFICE.my*H,17,0,7);x.fill();
+ x.strokeStyle='#fff';x.lineWidth=2.5;x.stroke();
+ x.font='19px serif';x.fillText('👔',OFFICE.mx*W,OFFICE.my*H+6);
+ x.font='bold 10px system-ui';x.fillStyle='rgba(0,0,0,.75)';x.fillText('انت المدير',OFFICE.mx*W,OFFICE.my*H-22);
+ OFFICE.raf=requestAnimationFrame(drawOffice)}
+/* ---------- buildings ---------- */
+function openBuilding(id){var v=ensureV3();AU.init();
+ if(id==='hq'){openOffice();return}
+ if(id==='bank'){modal('<h3>🏦 البنك</h3><p>رصيد التوفير '+fmt(v.bank.bal)+' ج.م • ديون '+fmt(v.bank.loans.reduce(function(a,L){return a+L.left},0))+' ج.م</p>'+
+  '<div class="row"><button class="btn grn grow" data-act3="deposit">إيداع 10 آلاف</button><button class="btn ghost grow" data-act3="withdraw">سحب 10 آلاف</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn org grow" data-act3="bankLoan" data-i="100000">قرض 100 ألف بأقساط</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn ghost grow" data-act3="statement">📄 كشف الحساب</button><button class="btn grow" onclick="closeModal()">اقفل</button></div>');bind3();return}
+ if(id==='mall'){modal('<h3>🛍️ المول</h3><p class="mut">اشتري حاجات تفرّح الفريق أو تجهز المكتب.</p>'+
+  '<div class="row"><button class="btn org grow" data-act3="shop" data-i="gift">🎁 هدايا للفريق (3 آلاف)</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn org grow" data-act3="shop" data-i="equip">💻 أجهزة مكتب جديدة (12 ألف)</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn ghost grow" data-act3="shop" data-i="suit">🤵 بدلة مدير فخمة (8 آلاف)</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn grow" onclick="closeModal()">اقفل</button></div>');bind3();return}
+ if(id==='cafe'){modal('<h3>☕ الكافيه</h3><p class="mut">قابل عميل على قهوة واقفل صفقة، أو اشرب قهوتك وروّق.</p>'+
+  '<div class="row"><button class="btn org grow" data-act3="cafeDeal">🤝 قابل عميل واقفل صفقة</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn ghost grow" data-act3="coffee">☕ قهوة بـ 100 ج.م</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn grow" onclick="closeModal()">اقفل</button></div>');bind3();return}
+ if(id==='rest'){modal('<h3>🍽️ المطعم</h3><p class="mut">كل واشبع وارجع بطاقة كاملة.</p>'+
+  '<div class="row"><button class="btn org grow" data-act3="eat" data-i="500">🍔 وجبة سريعة (500)</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn org grow" data-act3="eat" data-i="3000">🍽️ عزومة للفريق (3 آلاف)</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn grow" onclick="closeModal()">اقفل</button></div>');bind3();return}
+ if(id==='rival'){var r=S.rivals[0];
+  modal('<h3>🏙️ مقر المنافس</h3><p>'+(r?'أقوى منافس: <b>'+r.n+'</b> قيمته '+fmt(r.v)+' ج.م':'مفيش منافسين، انت الملك 👑')+'</p>'+
+  (r?'<div class="row"><button class="btn grn grow" data-act3="rivalPartner">🤝 شراكة تجيب عملاء</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn org grow" data-act3="rivalPoach">🎯 اخطف موظف شاطر منهم (10 آلاف)</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn red grow" data-act3="rivalWar">⚔️ حرب أسعار</button></div>':'')+
+  '<div class="row" style="margin-top:8px"><button class="btn grow" onclick="closeModal()">اقفل</button></div>');bind3();return}
+ if(id==='estate'){TAB='city';closeModal();render();toast('🏘️ عقارات المدينة تحت في صفحة المدينة');return}
+ if(id==='metro'){modal('<h3>🚇 محطة المترو</h3><p class="mut">المترو بيوصلك أي مكان في المدينة بسرعة وبـ 20 ج.م بس.</p>'+
+  '<div class="row"><button class="btn org grow" data-act3="metroRide">اركب المترو لاجتماع عميل</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn grow" onclick="closeModal()">اقفل</button></div>');bind3();return}
+ if(id==='expo'){modal('<h3>🎪 المعرض الكبير</h3><p class="mut">اعرض شركتك في المعرض واجذب عملاء ومتابعين (5 آلاف).</p>'+
+  '<div class="row"><button class="btn org grow" data-act3="expo">🎪 شارك في المعرض</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn grow" onclick="closeModal()">اقفل</button></div>');bind3();return}
+ if(id==='home'){var f=v.family;
+  modal('<h3>🏡 بيتك</h3><p>'+(f.married?'عايش مع '+f.spouse+' و'+f.kids+' أولاد. سعادة العيلة '+Math.round(f.happy)+'%':'لسه عازب يا مدير. اتجوز من صفحة المدينة.')+'</p>'+
+  '<div class="row"><button class="btn org grow" data-act3="restHome">😴 ارتاح في البيت</button></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn grow" onclick="closeModal()">اقفل</button></div>');bind3();return}
+ if(id==='gov'){TAB='city';closeModal();render();toast('🏛️ المناقصات الحكومية تحت في صفحة المدينة');return}
+}
+
+
+/* ---------- v3 actions ---------- */
+function act3(a,i){AU.init();var v=ensureV3(),x=S.ext;
+ function need(n){if(S.money<n){toast('محتاج '+fmt(n)+' ج.م');return false}return true}
+ if(a==='office'){openOffice();return}
+ if(a==='goCity'){TAB='city';render();return}
+ if(a==='building'){var b=BUILDINGS.filter(function(z){return z.id===i})[0];
+  if(b){v.player.x=b.x+b.w/2;v.player.y=b.y+b.h+.03;openBuilding(i)}save();return}
+ if(a==='move'){var st=.07;
+  if(i==='up')v.player.y=clamp(v.player.y-st,.03,.97);
+  if(i==='down')v.player.y=clamp(v.player.y+st,.03,.97);
+  if(i==='left')v.player.x=clamp(v.player.x-st,.02,.98);
+  if(i==='right')v.player.x=clamp(v.player.x+st,.02,.98);
+  AU.click();save();return}
+ if(a==='clientTrip'||a==='metroRide'||a==='cafeDeal'){
+  var cost=a==='metroRide'?20:{walk:0,car:0,taxi:150,metro:20}[v.player.mode];
+  if(v.player.mode==='car'&&!x.assets.car){toast('لسه معندكش عربية، اشتريها من حياة المدير');return}
+  if(!need(cost))return;S.money-=cost;
+  var o=newOffer();o.value=Math.round(o.value*(0.9+stars()*.12));o.upfront=Math.round(o.value*.3);
+  S.offers.unshift(o);v.followers+=ri(5,30);AU.sign();
+  log('🤝 اجتماع عميل ('+({walk:'مشي',car:'بعربيتك',taxi:'بتاكسي',metro:'بالمترو'}[v.player.mode])+') جاب عرض عقد «'+o.type+'» بـ '+fmt(o.value));
+  toast('🤝 الاجتماع نجح! عرض عقد جديد بـ '+fmt(o.value)+' ج.م في تبويب العقود');closeModal()}
+ else if(a==='deposit'){if(!need(10000))return;S.money-=10000;v.bank.bal+=10000;stmt('إيداع +10,000');AU.cash();toast('🏦 أودعت 10 آلاف في حساب التوفير');closeModal()}
+ else if(a==='withdraw'){if(v.bank.bal<10000)return toast('رصيد التوفير أقل من 10 آلاف');
+  v.bank.bal-=10000;S.money+=10000;stmt('سحب -10,000');AU.cash();toast('🏦 سحبت 10 آلاف');closeModal()}
+ else if(a==='bankLoan'){var amt=+i,total=Math.round(amt*1.12),inst=Math.round(total/12);
+  S.money+=amt;v.bank.loans.push({left:total,installment:inst});
+  stmt('قرض جديد +'+fmt(amt)+' (إجمالي السداد '+fmt(total)+' على 12 قسط)');AU.cash();
+  log('🏦 خدت قرض بنكي '+fmt(amt)+' بقسط شهري '+fmt(inst));toast('🏦 القرض وصل! قسطك الشهري '+fmt(inst));closeModal()}
+ else if(a==='statement'){modal('<h3>📄 كشف حساب البنك</h3><div class="log">'+
+  (v.bank.stmt.length?v.bank.stmt.join('<br>'):'لسه مفيش حركات بنكية.')+'</div>'+
+  '<div class="row" style="margin-top:10px"><button class="btn grow" onclick="closeModal()">تمام</button></div>');return}
+ else if(a==='bid'){var t=v.tenders[+i];if(!t)return;
+  var bid=+$('bid-'+i).value;if(!bid||bid<1000)return toast('اكتب سعر عرض صحيح');
+  var rivalBid=Math.round(t.value*rnd(.82,1.02));
+  v.tenders.splice(+i,1);
+  if(bid<rivalBid*(0.94+stars()*.02)){var c={id:Date.now()+Math.random(),client:t.client,type:'🏛️ '+t.type,
+    spec:t.spec,value:bid,upfront:Math.round(bid*.3),days:t.days,work:t.work,progress:0,left:t.days};
+   S.contracts.push(c);S.money+=c.upfront;S.stats.signed++;S.rep=clamp(S.rep+4,0,100);AU.sign();
+   log('🏛️ كسبت مناقصة «'+t.type+'» بسعر '+fmt(bid)+' (المنافس عرض '+fmt(rivalBid)+')');
+   toast('🏆 كسبت المناقصة! عقد بـ '+fmt(bid)+' ومقدم '+fmt(c.upfront))}
+  else{S.rep=clamp(S.rep-1,0,100);AU.bad();
+   toast('😤 خسرت المناقصة، المنافس عرض '+fmt(rivalBid)+' — جرّب سعر أقل المرة الجاية')}}
+ else if(a==='buyProp'){var p=PROPLIST.filter(function(z){return z.id===i})[0];
+  if(!need(p.price))return;S.money-=p.price;v.props.push({id:p.id,n:p.n,price:p.price,rent:p.rent});
+  log('🏘️ اشتريت عقار: '+p.n);AU.cash();toast('🏘️ مبروك! '+p.n+' هيجيبلك إيجار كل يوم')}
+ else if(a==='sellProp'){var sp=v.props.splice(+i,1)[0],gain=Math.round(sp.price*1.02);
+  S.money+=gain;log('💰 بعت عقار '+sp.n+' بـ '+fmt(gain));AU.cash();toast('💰 بعت '+sp.n+' بـ '+fmt(gain))}
+ else if(a==='course'){var cs=COURSES.filter(function(z){return z.id===i})[0];
+  var emp=S.team[+$('trainEmp').value];if(!emp)return toast('مفيش موظف تدرّبه');
+  if(!need(cs.cost))return;S.money-=cs.cost;
+  emp.skill=clamp(emp.skill+cs.skill,0,100);emp.salary=Math.round(emp.salary*cs.sal);
+  emp.morale=clamp(emp.morale+10,0,100);AU.hire();
+  log('📚 '+emp.name+' خد '+cs.n+' ومهارته بقت '+emp.skill);
+  toast('📚 مهارة '+emp.name+' بقت '+emp.skill+' ومرتبه زاد')}
+ else if(a==='marry'){if(!need(80000))return;S.money-=80000;
+  v.family.married=true;v.family.spouse=pick(['نورهان','ريم','هبة','دينا','منى','آية']);v.family.happy=90;
+  S.rep=clamp(S.rep+3,0,100);AU.hire();log('💍 اتجوزت '+v.family.spouse+'! ألف مبروك يا مدير');
+  toast('💍 ألف مبروك! اتجوزت '+v.family.spouse)}
+ else if(a==='kid'){v.family.kids++;v.family.happy=clamp(v.family.happy+10,0,100);AU.hire();
+  log('👶 جالك عيل جديد! بقى عندك '+v.family.kids+' أولاد');toast('👶 مبروك المولود! بقى عندك '+v.family.kids+' أولاد')}
+ else if(a==='familyOut'){if(!need(3000))return;S.money-=3000;
+  v.family.happy=clamp(v.family.happy+15,0,100);AU.cash();toast('🎡 العيلة انبسطت وسعادتها عليت')}
+ else if(a==='trip'){var tr=TRIPS[+i];if(!need(tr.cost))return;S.money-=tr.cost;v.travelCd=7;
+  var deals=ri(1,3);for(var di=0;di<deals;di++)S.offers.push(newOffer());
+  v.followers+=ri(80,300);S.rep=clamp(S.rep+ri(2,5),0,100);AU.hire();
+  log('✈️ سافرت مؤتمر '+tr.n+' ورجعت بـ '+deals+' عروض عقود وعلاقات جديدة');
+  toast('✈️ رجعت من '+tr.n+' بـ '+deals+' عروض عقود جديدة!')}
+ else if(a==='post'){v.postDay=S.day;var gain=Math.round(30+S.rep*2+rnd(0,80));
+  v.followers+=gain;S.rep=clamp(S.rep+1,0,100);AU.cash();
+  toast('📸 البوست انتشر! +'+gain+' متابع، بقوا '+fmt(v.followers))}
+ else if(a==='shop'){var costs={gift:3000,equip:12000,suit:8000};
+  if(!need(costs[i]))return;S.money-=costs[i];
+  if(i==='gift'){S.team.forEach(function(e){e.morale=clamp(e.morale+14,0,100)});toast('🎁 الفريق فرح بالهدايا ومعنوياته عليت')}
+  if(i==='equip'){S.team.forEach(function(e){e.energy=clamp(e.energy+10,0,100);e.skill=clamp(e.skill+2,0,100)});toast('💻 أجهزة جديدة! الشغل بقى أسرع')}
+  if(i==='suit'){S.rep=clamp(S.rep+4,0,100);v.followers+=ri(30,90);toast('🤵 بدلة فخمة! هيبتك وسمعتك عليت')}
+  AU.cash();closeModal()}
+ else if(a==='coffee'){if(!need(100))return;S.money-=100;toast('☕ قهوتك وصلت، روّق يا مدير');closeModal()}
+ else if(a==='eat'){var ec=+i;if(!need(ec))return;S.money-=ec;
+  if(ec>1000){S.team.forEach(function(e){e.morale=clamp(e.morale+12,0,100);e.energy=100});toast('🍽️ عزومة حلوة! الفريق شبع وطاقته كملت')}
+  else toast('🍔 بالهنا والشفا يا مدير');AU.cash();closeModal()}
+ else if(a==='rivalPartner'){S.offers.push(newOffer());S.rep=clamp(S.rep+3,0,100);AU.hire();
+  log('🤝 عملت شراكة مع منافس وجالك عملاء جداد');toast('🤝 شراكة ناجحة! جالك عرض عقد جديد');closeModal()}
+ else if(a==='rivalPoach'){if(S.team.length>=HQ[S.hq].cap)return toast('المقر مليان، رقّيه الأول');
+  if(!need(10000))return;S.money-=10000;var ne=newEmp();ne.skill=ri(75,97);
+  ne.salary=Math.round((2500+ne.skill*55)/100)*100;S.team.push(ne);AU.hire();
+  if(S.rivals[0])S.rivals[0].v=Math.round(S.rivals[0].v*.94);
+  log('🎯 خطفت '+ne.name+' (مهارة '+ne.skill+') من الشركة المنافسة');
+  toast('🎯 '+ne.name+' انضم لفريقك من عند المنافس!');closeModal()}
+ else if(a==='rivalWar'){if(Math.random()<.5){S.rep=clamp(S.rep+5,0,100);S.offers.push(newOffer(),newOffer());
+   toast('⚔️ كسبت حرب الأسعار! عملاء المنافس جولك')}
+  else{S.rep=clamp(S.rep-6,0,100);S.money-=8000;toast('⚔️ حرب الأسعار كلفتك 8 آلاف وسمعتك نزلت')}
+  AU.bad();closeModal()}
+ else if(a==='expo'){if(!need(5000))return;S.money-=5000;
+  S.offers.push(newOffer(),newOffer());v.followers+=ri(100,350);S.rep=clamp(S.rep+3,0,100);AU.hire();
+  log('🎪 شاركت في المعرض الكبير وجالك عملاء ومتابعين');toast('🎪 المعرض نجح! عروض عقود ومتابعين جداد');closeModal()}
+ else if(a==='restHome'){S.team.forEach(function(e){e.energy=clamp(e.energy+6,0,100)});
+  if(v.family.married)v.family.happy=clamp(v.family.happy+6,0,100);
+  toast('😴 ارتاحت في بيتك ورجعت بنشاط');closeModal()}
+ /* deputy controls */
+ else if(a==='depHire'){v.deputy=v.depCands.splice(+i,1)[0];v.depCands.push(mkDep());
+  log('🧑‍💼 وظّفت '+v.deputy.name+' نائب مدير/مدير عمليات');AU.hire();
+  toast('🧑‍💼 '+v.deputy.name+' بقى نائبك وبيشتغل مكانك من بكرة')}
+ else if(a==='depFire'){log('👋 رفدت نائب المدير '+v.deputy.name);v.deputy=null;AU.bad();toast('النائب مشي، الشغل كله عليك دلوقتي')}
+ else if(a==='depRaise'){v.deputy.level++;v.deputy.skill=clamp(v.deputy.skill+6,0,100);
+  v.deputy.salary=Math.round(v.deputy.salary*1.2);AU.hire();
+  toast('⬆️ النائب اترقى لمستوى '+v.deputy.level+' ومهارته بقت '+v.deputy.skill)}
+ else if(a==='depLimit'){var lim=+$('depLimit').value;
+  if(!lim||lim<5000)return toast('اكتب حد صرف صحيح (5000 على الأقل)');
+  v.depCfg.limit=lim;AU.cash();toast('💸 حد صرف النائب بقى '+fmt(lim)+' ج.م')}
+ else if(a==='depReport'){modal('<h3>📋 تقرير نائب المدير</h3><div class="log">'+
+  (v.depLog.length?v.depLog.join('<br>'):'لسه مفيش تقارير، هيبدأ شغل من بكرة.')+'</div>'+
+  '<div class="row" style="margin-top:10px"><button class="btn grow" onclick="closeModal()">تمام</button></div>');return}
+ else if(a==='depUndo'){var act=v.depActions[+i];if(!act||!act.undo||act.done)return;
+  var u=act.undo;
+  if(u.type==='unassign'){var e1=S.team.filter(function(e){return e.id===u.empId})[0];if(e1)e1.busy=null}
+  if(u.type==='fireHire'){var ix=S.team.findIndex(function(e){return e.id===u.empId});
+   if(ix>=0)S.team.splice(ix,1)}
+  if(u.type==='cancelContract'){var cx=S.contracts.findIndex(function(c){return c.id===u.cid});
+   if(cx>=0){S.contracts.splice(cx,1);S.money-=u.upfront;
+    S.team.forEach(function(e){if(e.busy===u.cid)e.busy=null})}}
+  if(u.type==='buyBack'){if(S.money>=u.amount){S.money-=u.amount;x.stock.shares+=u.shares}}
+  act.done=true;log('↩️ تراجعت عن قرار النائب: '+act.txt);AU.bad();
+  toast('↩️ اتلغى قرار النائب')}
+ save();render()}
+function bind3(){document.querySelectorAll('[data-act3]').forEach(function(b){
+  b.onclick=function(){act3(b.dataset.act3,b.dataset.i)}});
+ document.querySelectorAll('[data-depcfg]').forEach(function(cb){
+  cb.onchange=function(){ensureV3().depCfg[cb.dataset.depcfg]=cb.checked;save();
+   toast(cb.checked?'✅ اتفعّلت':'⛔ اتوقفت')}});
+ var ins=$('insTog');if(ins)ins.onchange=function(){ensureV3().insurance=ins.checked;save();
+  toast(ins.checked?'🛡️ التأمين اشتغل':'التأمين اتوقف')};
+ var sm=$('segMode');if(sm)sm.onclick=function(e){if(e.target.dataset.mode){
+  var v=ensureV3();v.player.mode=e.target.dataset.mode;
+  if(v.player.mode==='car'&&!S.ext.assets.car)toast('لسه معندكش عربية — اشتريها من حياة المدير في الإدارة');
+  save();render()}};
+ initCityMap()}
+var _bind=bind;bind=function(){_bind();bind3()};
+var _render=render;
+render=function(){if(S&&S.started&&TAB==='city'){ensureV3();
+  $('coName').textContent=S.name;$('coSub').textContent=S.sector+' • '+HQ[S.hq].n+' • انت المدير 👔';
+  $('stMoney').textContent=fmt(S.money);$('stDay').textContent=S.day;
+  $('stRep').textContent=Math.round(S.rep);$('stTeam').textContent=S.team.length+'/'+HQ[S.hq].cap;
+  document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===TAB)});
+  $('main').innerHTML=vCity();bind();return}
+ _render()};
 
 /* init */
 load();applySet();render();startAuto();requestAnimationFrame(drawScene);
