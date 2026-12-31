@@ -91,6 +91,7 @@ h2.sec{font-size:18px;margin:6px 2px 10px}
   <button data-tab="team"><span class="ic">👥</span>الموظفين</button>
   <button data-tab="contracts"><span class="ic">📝</span>العقود</button>
   <button data-tab="market"><span class="ic">📈</span>السوق</button>
+  <button data-tab="manage"><span class="ic">🧑‍✈️</span>الإدارة</button>
   <button data-tab="settings"><span class="ic">⚙️</span>الإعدادات</button>
 </nav>
 <div id="toast"></div>
@@ -98,7 +99,7 @@ h2.sec{font-size:18px;margin:6px 2px 10px}
 
 <script>
 'use strict';
-var GAME_VERSION=1;
+var GAME_VERSION=2;
 var $=function(id){return document.getElementById(id)};
 var fmt=function(n){return Math.round(n).toLocaleString('ar-EG')};
 var rnd=function(a,b){return a+Math.random()*(b-a)};
@@ -264,6 +265,15 @@ function drawScene(){
   if(idx<team.length){var bob=reduced?0:Math.sin(SCENE.t*7+idx*1.7)*1.2;
    x.font=Math.min(17,wh*.62)+'px serif';x.fillText(team[idx].face,wx+ww/2,wy+wh-3+bob);
    x.fillStyle='rgba(90,60,30,.85)';x.fillRect(wx+2,wy+wh-5,ww-4,4)}}
+ // supervisor at HQ door with clipboard
+ if(S&&S.started&&S.ext&&S.ext.supervisor){var supX=hqX+hqW-14+ (reduced?0:Math.sin(SCENE.t*1.3)*10),supY=ground;
+  x.strokeStyle='#263238';x.lineWidth=3.4;x.lineCap='round';
+  x.beginPath();x.moveTo(supX,supY-16);x.lineTo(supX,supY-6);x.stroke();
+  x.beginPath();x.moveTo(supX,supY-6);x.lineTo(supX-4,supY+3);x.moveTo(supX,supY-6);x.lineTo(supX+4,supY+3);x.stroke();
+  x.fillStyle='#f2c79b';x.beginPath();x.arc(supX,supY-20,4.6,0,7);x.fill();
+  x.fillStyle='#ff8a00';x.fillRect(supX-5,supY-26,10,4);
+  x.fillStyle='#fff';x.fillRect(supX+4,supY-15,7,9);x.strokeStyle='#5b2ee5';x.lineWidth=1;x.strokeRect(supX+4,supY-15,7,9);
+  x.font='10px system-ui';x.fillStyle='rgba(0,0,0,.65)';x.fillText('المشرف',supX,supY-30)}
  // street
  x.fillStyle='hsl(230,12%,'+(34-night*14)+'%)';x.fillRect(0,ground,W,H-ground);
  x.fillStyle='rgba(255,255,255,.75)';
@@ -317,6 +327,7 @@ function empCard(e,actions){return '<div class="card"><div class="row"><div clas
  '<div class="mut">طاقة</div><div class="bar"><i style="width:'+e.energy+'%"></i></div></div></div>'+(actions||'')+'</div>'}
 function render(){
  if(!S||!S.started){renderSetup();return}
+ ensureExt();
  $('coName').textContent=S.name;$('coSub').textContent=S.sector+' • '+HQ[S.hq].n+' • انت المدير 👔';
  $('stMoney').textContent=fmt(S.money);$('stDay').textContent=S.day;
  $('stRep').textContent=Math.round(S.rep);$('stTeam').textContent=S.team.length+'/'+HQ[S.hq].cap;
@@ -326,6 +337,7 @@ function render(){
  else if(TAB==='team')m.innerHTML=vTeam();
  else if(TAB==='contracts')m.innerHTML=vContracts();
  else if(TAB==='market')m.innerHTML=vMarket();
+ else if(TAB==='manage')m.innerHTML=vManage();
  else m.innerHTML=vSettings();
  bind();
 }
@@ -358,7 +370,7 @@ function vTeam(){
   '<button class="btn sm ghost" data-act="train" data-i="'+i+'">تدريب بـ 2,000</button>'+
   '<button class="btn sm red" data-act="fire" data-i="'+i+'">رفد</button></div>')});
  html+='<h2 class="sec">🧑‍💼 مرشحين للتوظيف</h2><div class="row" style="margin-bottom:10px"><button class="btn ghost sm" data-act="refreshCands">🔄 مرشحين جداد</button></div>';
- S.cands.forEach(function(e,i){html+=empCard(e,'<div class="row" style="margin-top:8px"><button class="btn sm grn" data-act="hire" data-i="'+i+'" '+(S.team.length>=HQ[S.hq].cap?'disabled':'')+'>وظّف '+e.name+'</button>'+
+ S.cands.forEach(function(e,i){html+=empCard(e,'<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act2="interview" data-i="'+i+'">🎤 مقابلة</button><button class="btn sm grn" data-act="hire" data-i="'+i+'" '+(S.team.length>=HQ[S.hq].cap?'disabled':'')+'>وظّف '+e.name+'</button>'+
   (S.team.length>=HQ[S.hq].cap?'<span class="mut">المقر مليان، رقّيه الأول</span>':'')+'</div>')});
  return html;
 }
@@ -431,6 +443,7 @@ function renderSetup(){
 /* ---------- Actions ---------- */
 function bind(){
  document.querySelectorAll('[data-act]').forEach(function(b){b.onclick=function(){act(b.dataset.act,b.dataset.i)}});
+ document.querySelectorAll('[data-act2]').forEach(function(b){b.onclick=function(){act2(b.dataset.act2,b.dataset.i)}});
  var sm=$('setMuted');if(sm)sm.onchange=function(){SET.muted=!sm.checked;saveSet()};
  var sv=$('setVol');if(sv)sv.oninput=function(){SET.vol=sv.value/100;saveSet()};
  var sa=$('setAmb');if(sa)sa.onchange=function(){SET.amb=sa.checked;saveSet()};
@@ -483,11 +496,11 @@ function endDay(){
  S.contracts.slice().forEach(function(c){
   var team=S.team.filter(function(e){return e.busy===c.id});
   var power=0;team.forEach(function(e){power+=e.skill*(e.spec===c.spec?1.7:1)*(e.energy/100)*(.6+e.morale/250)});
-  c.progress+=power;c.left--;
+  if(S.ext&&S.ext.supervisor)power*=1+S.ext.supervisor.skill/400;c.progress+=power;c.left--;
   if(c.progress>=c.work){var rest=c.value-c.upfront;S.money+=rest;S.stats.done++;S.stats.earned+=c.value;
    S.rep=clamp(S.rep+3,0,100);team.forEach(function(e){e.busy=null;e.morale=clamp(e.morale+8,0,100)});
    S.contracts.splice(S.contracts.indexOf(c),1);
-   log('🎉 سلّمت عقد «'+c.type+'» واستلمت '+fmt(rest)+' ج.م');msgs.push('🎉 عقد خلص! +'+fmt(rest)+' ج.م');AU.cash()}
+   if(window.mission)mission('earn',c.value);log('🎉 سلّمت عقد «'+c.type+'» واستلمت '+fmt(rest)+' ج.م');msgs.push('🎉 عقد خلص! +'+fmt(rest)+' ج.م');AU.cash()}
   else if(c.left<0){var pen=Math.round(c.value*.15);S.money-=pen;S.rep=clamp(S.rep-6,0,100);
    team.forEach(function(e){e.busy=null});S.contracts.splice(S.contracts.indexOf(c),1);
    log('⚠️ عقد «'+c.type+'» اتأخر واتلغى، غرامة '+fmt(pen));msgs.push('⚠️ عقد اتلغى للتأخير، غرامة '+fmt(pen));AU.bad()}
@@ -497,6 +510,7 @@ function endDay(){
   e.morale=clamp(e.morale+rnd(-3,3),5,100)});
  // rivals drift
  S.rivals.forEach(function(r){r.v=Math.max(20000,Math.round(r.v*rnd(.97,1.045)))});
+ extDay();
  // monthly bills
  if(S.day%30===0){var sal=S.team.reduce(function(a,e){return a+e.salary},0),rent=HQ[S.hq].rent;
   var interest=Math.round(S.loan*.02);S.loan+=interest;
@@ -532,6 +546,167 @@ setInterval(function(){ // scene clock: 8:00 -> 22:00 over the day, faster at hi
  var step={manual:.012,slow:.02,normal:.04,fast:.1}[SET.speed]||.012;
  SCENE.hour+=step;if(SCENE.hour>=22)SCENE.hour=22;
 },500);
+
+
+/* ===== v2 additions: supervisor + 12 features ===== */
+var DEPTS=['تسويق','مبيعات','تطوير','دعم'];
+var CITIES=[{n:'القاهرة',cost:80000,inc:2600},{n:'إسكندرية',cost:55000,inc:1700},{n:'الجيزة',cost:60000,inc:1900},{n:'المنصورة',cost:40000,inc:1200},{n:'أسيوط',cost:35000,inc:1000}];
+var ASSETS=[{id:'car',n:'🚗 عربية المدير',cost:60000},{id:'office',n:'🛋️ مكتب فخم',cost:90000},{id:'house',n:'🏡 بيت المدير',cost:250000}];
+var RICH=[{n:'المهندس سامح',v:5200000},{n:'الحاجة فريدة',v:3400000},{n:'مستر كريم',v:2100000},{n:'الدكتورة هالة',v:1300000},{n:'الحاج محمود',v:750000}];
+function ensureExt(){if(!S.ext)S.ext={supervisor:null,supCands:[],depts:{},branches:[],stock:{ipo:false,price:0,shares:0},products:[],assets:{},missions:null,reports:[],counters:{}};
+ var x=S.ext;if(!x.supCands||!x.supCands.length)x.supCands=[mkSup(),mkSup()];
+ if(!x.missions||x.missions.day!==S.day)genMissions();
+ S.team.forEach(function(e){if(!e.level)e.level=1;if(!e.title)e.title='موظف'})}
+function mkSup(){var sk=ri(45,95);return{name:pick(NAMES),face:'🧑‍✈️',skill:sk,level:1,salary:Math.round((4000+sk*70)/100)*100}}
+function genMissions(){var pool=[{id:'sign',t:'وقّع عقد النهارده',need:1,r:1500},{id:'hire',t:'وظّف موظف جديد',need:1,r:1200},
+ {id:'assign',t:'كلّف موظفين بعقدين',need:2,r:1000},{id:'meet',t:'اعمل اجتماع مع الفريق',need:1,r:800},
+ {id:'earn',t:'اكسب 20 ألف من العقود',need:20000,r:2000}];
+ var list=[];while(list.length<3){var m=pick(pool);if(!list.some(function(z){return z.id===m.id}))list.push({id:m.id,t:m.t,need:m.need,r:m.r,prog:0,done:false})}
+ S.ext.missions={day:S.day,list:list}}
+function mission(id,amt){if(!S.ext||!S.ext.missions)return;S.ext.missions.list.forEach(function(m){
+ if(m.id===id&&!m.done){m.prog+=amt||1;if(m.prog>=m.need){m.done=true;S.money+=m.r;log('🏆 مهمة يومية خلصت «'+m.t+'» +'+fmt(m.r));toast('🏆 مهمة يومية! +'+fmt(m.r)+' ج.م');AU.cash()}}})}
+EVENTS.push(
+ {t:'🤒 موظف تعب ومحتاج إجازة مرضية',o:[{x:'اديله إجازة مدفوعة',f:function(s){s.team.forEach(function(e){e.morale=clamp(e.morale+8,0,100)});return 'الفريق قدّر موقفك الإنساني'}},{x:'خليه يشتغل',f:function(s){s.team.forEach(function(e){e.energy=clamp(e.energy-15,5,100);e.morale=clamp(e.morale-8,0,100)});return 'المعنويات والطاقة نزلوا'}}]},
+ {t:'😡 عميل غضبان بيهدد يلغي تعاقده',o:[{x:'اعتذر واديله تعويض 3 آلاف',f:function(s){s.money-=3000;s.rep=clamp(s.rep+4,0,100);return 'العميل هدى وكمل معاك'}},{x:'تجاهله',f:function(s){s.rep=clamp(s.rep-7,0,100);return 'العميل مشي وكتب عنك وحش'}}]},
+ {t:'📰 صحافة محلية عاوزة تكتب عن شركتك',o:[{x:'استقبلهم واعمل لقاء',f:function(s){s.rep=clamp(s.rep+8,0,100);s.offers.push(newOffer());return 'الخبر اتنشر والسمعة عليت وجالك عرض عقد'}},{x:'مش فاضي',f:function(s){return 'ضاعت فرصة دعاية مجانية'}}]},
+ {t:'📉 أزمة اقتصادية ضربت السوق!',o:[{x:'قلل مصاريفك واصبر',f:function(s){s.rivals.forEach(function(r){r.v=Math.round(r.v*.9)});return 'عديت الأزمة بأقل خساير والمنافسين اتأثروا أكتر'}},{x:'استثمر وقت الأزمة (15 ألف)',f:function(s){s.money-=15000;s.rep=clamp(s.rep+5,0,100);s.offers.push(newOffer(),newOffer());return 'اشتريت السوق وهو واقع! عروض جديدة جت'}}]});
+function extDay(){ensureExt();var x=S.ext,notes=[];
+ // branches income
+ x.branches.forEach(function(b){var inc=Math.round(b.inc*rnd(.7,1.4)*(0.7+S.rep/150));S.money+=inc;notes.push('فرع '+b.n+' +'+fmt(inc))});
+ // products sales
+ x.products.forEach(function(p){var sales=Math.round(p.price*p.rating*rnd(2,7));S.money+=sales;p.sold+=sales;
+  p.rating=clamp(p.rating+rnd(-.15,.2),1,5);notes.push('منتج '+p.n+' باع بـ'+fmt(sales))});
+ // stock
+ if(x.stock.ipo){var ch=rnd(-.06,.075)+(S.rep-50)/4000;x.stock.price=Math.max(1,+(x.stock.price*(1+ch)).toFixed(2));
+  notes.push('سهمك بقى '+x.stock.price+' ج.م')}
+ // supervisor report
+ if(x.supervisor){var slack=S.team.filter(function(e){return !e.busy&&S.contracts.length});
+  var tired=S.team.filter(function(e){return e.energy<35});
+  var rep='🧑‍✈️ تقرير المشرف '+x.supervisor.name+': '+
+   (S.contracts.length?'العقود الشغالة '+S.contracts.length+'، ':'مفيش عقود شغالة، ')+
+   (slack.length?'في '+slack.length+' موظف فاضي ('+slack.map(function(e){return e.name}).join('، ')+') كلّفهم شغل. ':'الفريق كله مشغول. ')+
+   (tired.length?'⚠️ تعبانين: '+tired.map(function(e){return e.name}).join('، ')+'.':'الطاقة تمام.');
+  x.reports.unshift('يوم '+S.day+': '+rep);x.reports=x.reports.slice(0,10);log(rep);
+  S.team.forEach(function(e){e.morale=clamp(e.morale+1,0,100)})}
+ if(S.day%30===0&&x.supervisor){S.money-=x.supervisor.salary;notes.push('مرتب المشرف -'+fmt(x.supervisor.salary))}
+ if(notes.length)log('💼 '+notes.join(' • '));
+ // promotion request
+ var cand=S.team.filter(function(e){return e.skill>=68&&e.level<5});
+ if(cand.length&&Math.random()<.35&&!x.promoPending){x.promoPending=pick(cand).id}
+}
+function maybePromo(){var x=S.ext;if(!x||!x.promoPending)return false;
+ var e=S.team.filter(function(z){return z.id===x.promoPending})[0];x.promoPending=null;if(!e)return false;
+ modal('<h3>⬆️ طلب ترقية</h3><p>'+e.face+' <b>'+e.name+'</b> (مهارة '+e.skill+') بيطلب ترقية وزيادة مرتب 20%، وبيقول إنه جاله كلام من شركة منافسة.</p>'+
+ '<div class="row"><button class="btn grn grow" id="prYes">رقّيه وزود مرتبه</button><button class="btn red grow" id="prNo">ارفض</button></div>');
+ $('prYes').onclick=function(){e.level++;e.title=['موظف','موظف أول','قائد فريق','مدير قسم','نائب مدير'][e.level-1]||'نائب مدير';
+  e.salary=Math.round(e.salary*1.2);e.morale=clamp(e.morale+20,0,100);log('⬆️ رقّيت '+e.name+' إلى '+e.title);closeModal();save();render();toast('🎉 '+e.name+' بقى '+e.title);AU.hire()};
+ $('prNo').onclick=function(){closeModal();
+  if(Math.random()<.55){S.team.splice(S.team.indexOf(e),1);log('😤 '+e.name+' رفضك ومشي لشركة منافسة');toast('😤 '+e.name+' مشي لشركة منافسة!');AU.bad()}
+  else{e.morale=clamp(e.morale-18,0,100);toast(e.name+' زعل بس كمل معاك')}save();render()};
+ return true}
+var _endDay=endDay;
+endDay=function(){_endDay();if(S&&S.started&&!$('modal').classList.contains('open'))maybePromo()};
+$('endDay').onclick=function(){AU.init();endDay()};
+function vManage(){ensureExt();var x=S.ext;var h='<h2 class="sec">🧑‍✈️ الإدارة والمشرف</h2>';
+ // supervisor
+ if(x.supervisor){h+='<div class="card"><div class="row"><div class="avatar" style="background:#fff1de">🧑‍✈️</div><div class="grow"><b>المشرف: '+x.supervisor.name+'</b> <span class="pill o">مستوى '+x.supervisor.level+'</span><div class="mut">مهارة إشراف '+x.supervisor.skill+' • مرتب '+fmt(x.supervisor.salary)+'/شهر • بيزود إنتاجية الفريق وبيبعتلك تقرير كل يوم</div></div></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act2="supReport">📋 آخر تقرير</button><button class="btn sm ghost" data-act2="supRaise">ترقية المشرف</button><button class="btn sm red" data-act2="supFire">رفد المشرف</button></div></div>'}
+ else{h+='<div class="card"><h3>🧑‍✈️ وظّف مشرف يشرف على الفريق</h3><p class="mut">المشرف بيتابع الموظفين والعقود، يبعتلك تقرير يومي، ويزود إنتاجية الفريق ومعنوياته.</p>'+
+  x.supCands.map(function(c,i){return '<div class="row" style="margin-top:8px"><span class="grow">'+c.face+' <b>'+c.name+'</b> • إشراف '+c.skill+' • مرتب '+fmt(c.salary)+'</span><button class="btn sm grn" data-act2="supHire" data-i="'+i+'">وظّفه مشرف</button></div>'}).join('')+'</div>'}
+ // meeting + missions
+ h+='<div class="card"><h3>🤝 اجتماع الفريق</h3><p class="mut">اسمع شكاوى وطلبات الموظفين وخد قرارات.</p><button class="btn org" data-act2="meeting">اعقد اجتماع دلوقتي</button></div>';
+ h+='<div class="card"><h3>🏆 مهام النهارده</h3>'+x.missions.list.map(function(m){
+  return '<div class="row"><span>'+(m.done?'✅':'🎯')+'</span><span class="grow">'+m.t+' ('+Math.min(m.prog,m.need)+'/'+m.need+')</span><span class="pill '+(m.done?'g':'o')+'">'+fmt(m.r)+' ج.م</span></div>'}).join('')+'</div>';
+ // departments
+ h+='<div class="card"><h3>🏛️ الأقسام ومديرينها</h3>'+DEPTS.map(function(d){
+  var mgr=S.team.filter(function(e){return e.id===x.depts[d]})[0];
+  return '<div class="row" style="margin-top:8px"><span class="grow"><b>قسم '+d+'</b><div class="mut">'+(mgr?'المدير: '+mgr.face+' '+mgr.name:'مفيش مدير — عيّن واحد يزود كفاءة القسم')+'</div></span>'+
+  '<select id="dept-'+d+'" style="width:auto;flex:1">'+S.team.map(function(e){return '<option value="'+e.id+'"'+(mgr&&mgr.id===e.id?' selected':'')+'>'+e.name+' ('+e.spec+')</option>'}).join('')+'</select>'+
+  '<button class="btn sm" data-act2="dept" data-i="'+d+'">عيّن</button></div>'}).join('')+'</div>';
+ // branches
+ h+='<div class="card"><h3>🏙️ فروع الشركة</h3>'+(x.branches.length?x.branches.map(function(b){
+   return '<div class="row"><span class="grow">🏢 فرع '+b.n+'</span><span class="pill g">دخل يومي ~'+fmt(b.inc)+'</span></div>'}).join(''):'<p class="mut">لسه مفيش فروع. افتح فرع يجيب دخل يومي.</p>')+
+  CITIES.filter(function(c){return !x.branches.some(function(b){return b.n===c.n})}).map(function(c){
+   return '<div class="row" style="margin-top:8px"><span class="grow">فرع '+c.n+'<div class="mut">دخل يومي ~'+fmt(c.inc)+'</div></span><button class="btn sm org" data-act2="branch" data-i="'+c.n+'">افتح بـ '+fmt(c.cost)+'</button></div>'}).join('')+'</div>';
+ // stock
+ h+='<div class="card"><h3>📊 البورصة والأسهم</h3>'+(x.stock.ipo?
+  '<p>سهم شركتك: <b>'+x.stock.price+' ج.م</b> • أسهمك: '+fmt(x.stock.shares)+' • قيمة أسهمك: '+fmt(x.stock.price*x.stock.shares)+' ج.م</p>'+
+  '<div class="row"><button class="btn sm grn" data-act2="buyShares">اشتري 1000 سهم</button><button class="btn sm red" data-act2="sellShares">بيع 1000 سهم</button></div>'
+  :'<p class="mut">اطرح شركتك في البورصة لما قيمتها توصل 150 ألف (قيمتها دلوقتي '+fmt(companyValue())+').</p><button class="btn org" data-act2="ipo" '+(companyValue()<150000?'disabled':'')+'>اطرح في البورصة</button>')+'</div>';
+ // acquisitions
+ h+='<div class="card"><h3>🤝 شراء شركات منافسة</h3>'+S.rivals.map(function(r,i){
+  var price=Math.round(r.v*.8);return '<div class="row" style="margin-top:8px"><span class="grow"><b>'+r.n+'</b><div class="mut">قيمتها '+fmt(r.v)+' • هتكسب موظفينها وعقودها</div></span><button class="btn sm org" data-act2="acquire" data-i="'+i+'">اشتريها بـ '+fmt(price)+'</button></div>'}).join('')+'</div>';
+ // products
+ h+='<div class="card"><h3>📦 منتجاتك</h3>'+(x.products.length?x.products.map(function(p){
+   return '<div class="row"><span class="grow"><b>'+p.n+'</b><div class="mut">سعر '+p.price+' ج.م • مبيعات إجمالية '+fmt(p.sold)+' ج.م</div></span><span class="pill o">⭐ '+p.rating.toFixed(1)+'</span></div>'}).join(''):'<p class="mut">طوّر منتج وبيعه كل يوم، والعملاء هيقيّموه.</p>')+
+  '<div class="row" style="margin-top:8px"><input id="prodName" placeholder="اسم المنتج" style="flex:1;width:auto"><button class="btn sm grn" data-act2="product">طوّر منتج بـ 25,000</button></div></div>';
+ // manager life
+ h+='<div class="card"><h3>👔 حياة المدير</h3>'+ASSETS.map(function(a){
+  return '<div class="row" style="margin-top:8px"><span class="grow"><b>'+a.n+'</b></span>'+(x.assets[a.id]?'<span class="pill g">عندك ✅</span>':'<button class="btn sm org" data-act2="asset" data-i="'+a.id+'">اشتري بـ '+fmt(a.cost)+'</button>')+'</div>'}).join('')+
+  '<p class="mut">ممتلكاتك بتزود هيبتك وسمعة الشركة.</p></div>';
+ // rich list
+ var rows=RICH.concat([{n:'⭐ '+S.name+' (انت)',v:companyValue()+Object.keys(x.assets).length*50000,me:true}]).sort(function(a,b){return b.v-a.v});
+ h+='<div class="card"><h3>💎 ترتيب أغنى المديرين</h3>'+rows.map(function(r,i){
+  return '<div class="rank"><b>'+(i+1)+'</b><span class="grow" style="'+(r.me?'font-weight:800;color:var(--vio)':'')+'">'+r.n+'</span><span>'+fmt(r.v)+' ج.م</span></div>'}).join('')+'</div>';
+ return h}
+function act2(a,i){AU.init();ensureExt();var x=S.ext;
+ if(a==='supHire'){x.supervisor=x.supCands.splice(+i,1)[0];x.supCands.push(mkSup());
+  log('🧑‍✈️ وظّفت المشرف '+x.supervisor.name);AU.hire();toast('🧑‍✈️ المشرف '+x.supervisor.name+' بدأ الشغل وبيشرف على الفريق')}
+ else if(a==='supFire'){log('👋 رفدت المشرف '+x.supervisor.name);x.supervisor=null;AU.bad();toast('المشرف مشي')}
+ else if(a==='supRaise'){x.supervisor.level++;x.supervisor.skill=clamp(x.supervisor.skill+6,0,100);
+  x.supervisor.salary=Math.round(x.supervisor.salary*1.2);AU.hire();toast('⬆️ المشرف اترقى لمستوى '+x.supervisor.level)}
+ else if(a==='supReport'){modal('<h3>📋 تقارير المشرف</h3><div class="log">'+(x.reports.length?x.reports.join('<br>'):'لسه مفيش تقارير، هيبعت أول تقرير آخر اليوم.')+'</div><div class="row" style="margin-top:10px"><button class="btn grow" onclick="closeModal()">تمام</button></div>');return}
+ else if(a==='meeting'){mission('meet');
+  var tired=S.team.filter(function(e){return e.energy<45}),sad=S.team.filter(function(e){return e.morale<45});
+  var comp=[];if(tired.length)comp.push('😫 '+tired.map(function(e){return e.name}).join('، ')+' تعبانين من ضغط الشغل');
+  if(sad.length)comp.push('😞 '+sad.map(function(e){return e.name}).join('، ')+' معنوياتهم واطية');
+  if(!comp.length)comp.push('😊 الفريق بيقول الشغل ماشي تمام يا مدير');
+  if(x.supervisor)comp.push('🧑‍✈️ المشرف '+x.supervisor.name+': العقود الشغالة '+S.contracts.length+' والفريق '+S.team.length+' موظف');
+  modal('<h3>🤝 اجتماع الفريق</h3><div class="log">'+comp.join('<br>')+'</div>'+
+   '<div class="row" style="margin-top:10px"><button class="btn org grow" id="mtBonus">مكافأة للفريق (2,000)</button></div>'+
+   '<div class="row" style="margin-top:8px"><button class="btn ghost grow" id="mtDay">يوم إجازة للكل</button></div>'+
+   '<div class="row" style="margin-top:8px"><button class="btn grow" onclick="closeModal()">شكرًا، نكمل شغل</button></div>');
+  $('mtBonus').onclick=function(){if(S.money<2000)return toast('الرصيد مش كفاية');S.money-=2000;
+   S.team.forEach(function(e){e.morale=clamp(e.morale+15,0,100)});log('🤝 اجتماع: مكافأة للفريق');closeModal();save();render();AU.cash();toast('🎉 المعنويات عليت')};
+  $('mtDay').onclick=function(){S.team.forEach(function(e){e.energy=100;e.morale=clamp(e.morale+10,0,100)});
+   log('🤝 اجتماع: يوم إجازة للفريق');closeModal();save();render();toast('🏖️ الفريق ارتاح وطاقته كملت')};
+  return}
+ else if(a==='interview'){var c=S.cands[+i];var trait=pick(['بيحب الشغل الجماعي','سريع جدًا تحت الضغط','دقيق وبيهتم بالتفاصيل','مبدع وبيقترح أفكار','هادي وبيعرف يتعامل مع العملاء']);
+  modal('<h3>🎤 مقابلة '+c.name+'</h3><p>'+c.face+' تخصص '+c.spec+' • مهارة '+c.skill+' • طالب مرتب '+fmt(c.salary)+'</p>'+
+   '<p class="mut">سألته عن نفسه وقال: «أنا '+trait+'»</p>'+
+   '<div class="row"><button class="btn grn grow" id="ivHire">وظّفه</button><button class="btn ghost grow" onclick="closeModal()">هفكر</button></div>');
+  $('ivHire').onclick=function(){closeModal();act('hire',i)};return}
+ else if(a==='dept'){var sel=$('dept-'+i);x.depts[i]=isNaN(+sel.value)?sel.value:+sel.value;
+  var mgr=S.team.filter(function(e){return String(e.id)===String(sel.value)})[0];
+  if(mgr){mgr.title='مدير قسم '+i;mgr.morale=clamp(mgr.morale+10,0,100);log('🏛️ عيّنت '+mgr.name+' مدير قسم '+i);toast('🏛️ '+mgr.name+' بقى مدير قسم '+i);AU.hire()}}
+ else if(a==='branch'){var city=CITIES.filter(function(c){return c.n===i})[0];
+  if(S.money<city.cost)return toast('محتاج '+fmt(city.cost)+' ج.م لفتح فرع '+city.n);
+  S.money-=city.cost;x.branches.push({n:city.n,inc:city.inc});S.rep=clamp(S.rep+4,0,100);
+  log('🏙️ فتحت فرع '+city.n);AU.hire();toast('🏙️ مبروك! فرع '+city.n+' فتح وبيجيب دخل يومي')}
+ else if(a==='ipo'){x.stock.ipo=true;x.stock.price=+(companyValue()/10000).toFixed(2);x.stock.shares=6000;
+  S.money+=80000;log('📊 طرحت شركتك في البورصة بسعر '+x.stock.price+' وخدت تمويل 80 ألف');AU.cash();
+  toast('📊 شركتك بقت في البورصة! سهمك بـ '+x.stock.price+' ج.م')}
+ else if(a==='buyShares'||a==='sellShares'){var cost=Math.round(x.stock.price*1000);
+  if(a==='buyShares'){if(S.money<cost)return toast('محتاج '+fmt(cost)+' ج.م');S.money-=cost;x.stock.shares+=1000;toast('📈 اشتريت 1000 سهم')}
+  else{if(x.stock.shares<1000)return toast('معندكش 1000 سهم تبيعهم');S.money+=cost;x.stock.shares-=1000;toast('📉 بعت 1000 سهم بـ '+fmt(cost))}AU.cash()}
+ else if(a==='acquire'){var r=S.rivals[+i],price=Math.round(r.v*.8);
+  if(S.money<price)return toast('محتاج '+fmt(price)+' ج.م لشراء '+r.n);
+  S.money-=price;S.rivals.splice(+i,1);var got=0;
+  while(S.team.length<HQ[S.hq].cap&&got<3){S.team.push(newEmp());got++}
+  S.offers.push(newOffer(),newOffer());S.rep=clamp(S.rep+5,0,100);
+  log('🤝 اشتريت '+r.n+' وانضم لك '+got+' موظفين');AU.hire();toast('🤝 استحوذت على '+r.n+'! +'+got+' موظفين وعروض عقود جديدة')}
+ else if(a==='product'){var nm=($('prodName').value||'').trim()||pick(['تطبيق سيجما','منصة يزيد','خدمة سريعة','منتج الأبطال']);
+  if(S.money<25000)return toast('محتاج 25,000 ج.م لتطوير منتج');
+  S.money-=25000;x.products.push({n:nm,price:ri(30,150),rating:rnd(3.2,4.6),sold:0});
+  log('📦 طوّرت منتج «'+nm+'»');AU.hire();toast('📦 منتج «'+nm+'» نزل السوق وبيتباع كل يوم')}
+ else if(a==='asset'){var as=ASSETS.filter(function(z){return z.id===i})[0];
+  if(S.money<as.cost)return toast('محتاج '+fmt(as.cost)+' ج.م');
+  S.money-=as.cost;x.assets[as.id]=true;S.rep=clamp(S.rep+3,0,100);
+  log('👔 اشتريت '+as.n);AU.cash();toast('🎉 مبروك يا مدير! '+as.n)}
+ save();render()}
+// mission hooks
+var _act=act;
+act=function(a,i){_act(a,i);if(a==='sign')mission('sign');if(a==='hire')mission('hire');if(a==='assign')mission('assign');save()};
 
 /* init */
 load();applySet();render();startAuto();requestAnimationFrame(drawScene);
