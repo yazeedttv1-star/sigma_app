@@ -122,15 +122,14 @@ async function createTemporaryPassword(request, env) {
   const requestedUid = String(body.uid || '').trim();
   const requestedPhone = normalizePhone(body.phone || '');
   if (!requestedUid && !isValidPhone(requestedPhone)) {
-    throw new HttpError(400, 'اختر طالباً أو اكتب رقم هاتف صحيحاً.');
+    throw new HttpError(400, 'اختر حساباً أو اكتب رقم هاتف صحيحاً.');
   }
   const student = await findStudent(env, { uid: requestedUid, phone: requestedPhone });
   if (!student || !isValidPhone(student.phone)) {
-    throw new HttpError(404, 'لم يتم العثور على حساب طالب بهذا الرقم.');
+    throw new HttpError(404, 'لم يتم العثور على حساب بهذا الرقم.');
   }
-  if (adminPhones(env).has(student.phone)) {
-    throw new HttpError(400, 'لا يمكن إنشاء كلمة مرور مؤقتة لحساب إدارة.');
-  }
+  // Admin/supervisor accounts are allowed too: only an admin can create a
+  // code (requireAdmin above), and the code stays one-time / 1-hour.
   const { code, record } = await createCodeRecord({
     uid: student.uid,
     phone: student.phone,
